@@ -1,4 +1,5 @@
 import {canonical,hash} from './core.mjs';
+import {validateStudy,mergeStudies} from './owner-task-study.mjs';
 import {publicTrialSummary} from './choice-feedback.mjs';
 
 // Every imported entry is revalidated. Files are local owner assertions, not signatures.
@@ -22,9 +23,11 @@ export function createLedger(engine, contract) {
     return {...value,id:await hash(canonical(value))};
   }
   async function validate(ledger) {
-    if(ledger?.schema_version!==1 || ledger.kind!=='runaway_preference_ledger' ||
-       Object.keys(ledger).sort().join(',')!=='entries,kind,schema_version' ||
+    const withStudy=ledger?.schema_version===2;
+    if((!withStudy && ledger?.schema_version!==1) || ledger.kind!=='runaway_preference_ledger' ||
+       Object.keys(ledger).sort().join(',')!==(withStudy?'entries,kind,schema_version,study':'entries,kind,schema_version') ||
        !Array.isArray(ledger.entries) || ledger.entries.length>1000) throw Error('账本格式无效或超过1000条。');
+    if(withStudy) await validateStudy(ledger.study);
     for(const old of ledger.entries) {
       const rebuilt=await entry(old);
       if(canonical(old)!==canonical(rebuilt)) throw Error('账本条目或绑定已改变。');
@@ -35,7 +38,8 @@ export function createLedger(engine, contract) {
   async function merge(left,right) {
     await validate(left);await validate(right);
     const entries=[...new Map([...left.entries,...right.entries].map(e=>[e.id,e])).values()];
-    return validate({...empty(),entries});
+    const study=mergeStudies(left.study,right.study);
+    return validate(study?{...empty(),schema_version:2,entries,study}:{...empty(),entries});
   }
   async function add(ledger,input) {return merge(ledger,{...empty(),entries:[await entry(input)]});}
   async function summarize(ledger,artifact) {
