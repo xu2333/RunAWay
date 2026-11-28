@@ -59,14 +59,17 @@ export function replay(study) {
           ['card','no_card','unknown'].includes(e.exposure), 'A new session and its actual exposure are required');
         t.launch=e; break;
       case 'deliver':
-        fields(e,[...base,'evidence']);
+        fields(e,[...base,'evidence',...(Object.hasOwn(e,'delivered_at')?['delivered_at']:[])]);
+        if(Object.hasOwn(e,'delivered_at')) check(date(e.delivered_at) && t.launch &&
+          Date.parse(e.delivered_at)>=Date.parse(t.launch.at) && Date.parse(e.delivered_at)<=time,
+          'Invalid delivery receipt time');
         check(t.launch && !t.delivery && nonempty(e.evidence), 'Delivery needs a launch and a local receipt');
         t.delivery=e; break;
       case 'correction':
         fields(e,[...base,'message_id','message_at','evidence','rule_ids']);
         check(t.delivery && nonempty(e.message_id) && !feedbackIDs.has(e.message_id) &&
-          date(e.message_at) && Date.parse(e.message_at)>=Date.parse(t.delivery.at) &&
-          Date.parse(e.message_at)<=Math.min(time,Date.parse(t.delivery.at)+week) && nonempty(e.evidence),
+          date(e.message_at) && Date.parse(e.message_at)>=Date.parse(t.delivery.delivered_at ?? t.delivery.at) &&
+          Date.parse(e.message_at)<=Math.min(time,Date.parse(t.delivery.delivered_at ?? t.delivery.at)+week) && nonempty(e.evidence),
           'Correction must identify one distinct owner message inside the observation window');
         check(Array.isArray(e.rule_ids) && new Set(e.rule_ids).size===e.rule_ids.length &&
           e.rule_ids.every(id=>plan.rules.some(rule=>rule.id===id)), 'Invalid correction attributions');
@@ -84,7 +87,7 @@ export function replay(study) {
       case 'close':
         fields(e,[...base,'basis','evidence']);
         check(t.observation && nonempty(e.evidence) && (e.basis==='owner_acceptance' ||
-          (e.basis==='complete_window' && time>=Date.parse(t.delivery.at)+week)), 'Follow-up is not complete');
+          (e.basis==='complete_window' && time>=Date.parse(t.delivery.delivered_at ?? t.delivery.at)+week)), 'Follow-up is not complete');
         t.close=e; break;
       case 'missing':
         fields(e,[...base,'reason']);
