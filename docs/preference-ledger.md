@@ -42,3 +42,5 @@ node scripts/check_ledger_browser.mjs
 `RUNAWAY_BROWSER_EXECUTABLE` can select an installed Chromium/Chrome executable.
 The test's private files are generated at runtime and never uploaded. These
 checks establish accounting behavior, not personal fidelity.
+
+The [prospective 20-task comparison](owner-task-pilot/README.md) adds optional study records to the same private ledger. Load the private book with the existing restore control. It shows applicable preferences, evidence of their use and owner correction counts for each task. Its aggregate export contains counts only. Existing timeline and choice feedback retains its original meaning.
