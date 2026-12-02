@@ -13,3 +13,4 @@ ios/App/DerivedData/
 ios/App/**/xcuserdata/
 ios/App/**/.build/
 ios/App/**/.swiftpm/
+site-dist/

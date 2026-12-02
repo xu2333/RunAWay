@@ -2,7 +2,7 @@
 
 **Your taste, to go.** 把真实对话中的选择、条件和例外，变成带得走的 prompt。
 
-**[从 zichengxu.com 开始 · Use RunAWay](https://zichengxu.com/)**　贴入一段对话，把网页给的提炼请求发到平时用的 ChatGPT 或 Claude，再把回复贴回来拿短卡。全程无需 API key。发现一条别人也能用的判断或协作规则？在成卡页点「贡献一条规则」，用虚构例子投稿。收录后，我们会按你选的名字记入[轨迹贡献榜](#trajectory-credits)。原始对话留在你手里。
+**[从 zichengxu.com 开始 · Use RunAWay](https://zichengxu.com/)**　贴入一段对话，把网页给的提炼请求发到平时用的 ChatGPT 或 Claude，再把回复贴回来拿短卡。全程无需 API key。发现一条别人也能用的判断或协作规则？成卡后点「导出或分享」，选「贡献一条规则」，用虚构例子投稿。收录后，我们会按你选的名字记入[轨迹贡献榜](#trajectory-credits)。原始对话留在你手里。
 
 Paste a conversation, send the extraction request in your usual ChatGPT or Claude chat, then paste its reply back. No API key needed. To share a useful pattern, open the contribution form from your finished card. Accepted patterns are credited below.
 
@@ -15,7 +15,7 @@ git clone https://github.com/xu2333/RunAWay.git
 cd RunAWay/apps/mobile
 npm ci
 npm run build
-python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+python3 -m http.server 8080 --bind 127.0.0.1 --directory site-dist
 ```
 
 Open **http://127.0.0.1:8080**:
