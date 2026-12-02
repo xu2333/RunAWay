@@ -481,7 +481,7 @@ Documentation: ${adapter.documentation}
   ]) };
 }
 
-// ../../../../web-import-usability-v1/product/apps/mobile/node_modules/@capacitor/core/dist/index.js
+// node_modules/@capacitor/core/dist/index.js
 var ExceptionCode;
 (function(ExceptionCode2) {
   ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
@@ -1029,7 +1029,7 @@ async function copyText(text2) {
   }
 }
 
-// ../../../../web-import-usability-v1/product/apps/mobile/node_modules/fflate/esm/browser.js
+// node_modules/fflate/esm/browser.js
 var u8 = Uint8Array;
 var u16 = Uint16Array;
 var i32 = Int32Array;
