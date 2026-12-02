@@ -33,6 +33,10 @@ test('mobile viewport: local import, evidence review, three ZIP exports and arch
   assert.equal(await page.locator('#name').textContent(),'纸鹤排头员');
   assert.match(await page.locator('#prompt-size').textContent(),/267 字符/);
   assert.match(await page.locator('#prompt').inputValue(),/只保留“纸鹤”/);
+  await page.getByText('贡献一条规则',{exact:true}).click();
+  const contribution=page.getByRole('link',{name:'打开 GitHub 投稿表'});
+  assert.equal(await contribution.getAttribute('href'),'https://github.com/xu2333/RunAWay/issues/new?template=trajectory-pattern.yml');
+  assert.equal(await contribution.getAttribute('rel'),'noopener noreferrer');
   await page.locator('#own-dialogue').click();
   assert.equal(await page.locator('#source').inputValue(),'');
   assert.equal(await page.locator('#source').evaluate(el=>el===document.activeElement),true);

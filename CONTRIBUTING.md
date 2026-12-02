@@ -8,7 +8,7 @@ Tests and public examples must use fictional or explicitly public, licensed mate
 
 ## Share a trajectory pattern
 
-Start with a decision or correction from a conversation you found valuable. In a GitHub issue or pull request, describe the reusable rule, give a short fictional exchange that illustrates when it applies, and include an exception if it has one. Keep the original conversation on your device.
+Start with a decision or correction from a conversation you found valuable. [Open the contribution form](https://github.com/xu2333/RunAWay/issues/new?template=trajectory-pattern.yml) or submit a pull request. Describe the reusable rule, give a short fictional exchange that illustrates when it applies, and include an exception if it has one. Keep the original conversation on your device.
 
 Tell us how you would like to be credited (a handle, pseudonym, or “anonymous”). When a pattern is included, its README entry links to the public example or check and names what the contributor supplied. For a joint contribution, list the names each person has agreed to publish.
 

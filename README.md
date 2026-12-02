@@ -2,9 +2,9 @@
 
 **Your taste, to go.** 把真实对话中的选择、条件和例外，变成带得走的 prompt。
 
-[手机打开 RunAWay · Open the preview](https://zichengxu.com/)
+**[从 zichengxu.com 开始 · Use RunAWay](https://zichengxu.com/)**　贴入一段对话，用自己的模型提炼，带走一张短卡。发现一条别人也能用的判断或协作规则？在成卡页点「贡献一条规则」，用虚构例子投稿。收录后，我们会按你选的名字记入[轨迹贡献榜](#trajectory-credits)。原始对话留在你手里。
 
-Paste or import one conversation. Generate one portable prompt with your own model, including how you make choices and any handoff or decision rules you asked for. [See the first collaboration check.](docs/collaboration-extraction-pilot.md)
+Paste or import one conversation to make a portable prompt. To share a useful pattern, open the contribution form from your finished card. Accepted patterns are credited below.
 
 Experimental: **real-person fidelity is unverified**. A prompt is a revisable hypothesis about your preferences, not an identity or permission to act.
 
@@ -25,6 +25,8 @@ Open **http://127.0.0.1:8080**:
 3. Review the evidence, conditions and unknowns. Copy the resulting prompt into a new Codex or Claude Code session, or use the [project-file setup](QUICKSTART.md#attach-to-a-project).
 
 The browser does not automatically scan or upload your history. Sending the request to your chosen model is your own explicit step. Keep private archives private.
+
+<a id="trajectory-credits"></a>
 
 ## Trajectory credits · 轨迹贡献榜
 

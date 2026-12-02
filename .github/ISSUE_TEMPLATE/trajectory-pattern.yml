@@ -1,0 +1,27 @@
+name: "贡献一条规则 · Share a trajectory pattern"
+description: "Share a reusable rule with a fictional example and choose your credit."
+body:
+  - type: markdown
+    attributes:
+      value: "这是一份公开投稿。请留下你愿意分享的抽象规则和虚构例子，原对话、整张卡及个人信息留在本地。GitHub will display your account on this issue."
+  - type: textarea
+    id: rule
+    attributes:
+      label: "这条规则在哪些情况下适用？ · Reusable rule"
+      description: "写下要做的选择，以及会让选择改变的条件。"
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: "举个虚构例子 · Fictional example"
+      description: "一两句就够。读者怎样看出这条规则用对了？"
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: "收录后，在贡献榜上怎样称呼你？ · Preferred credit"
+      description: "可以写 GitHub 用户名、笔名或「匿名」。这只影响贡献榜的署名。"
+    validations:
+      required: true
