@@ -62,3 +62,12 @@ test('Antigravity transcript preserves the user request and reply but omits mode
   assert.throws(()=>read([steps[0],steps[0]]),/顺序/);
   assert.throws(()=>read([{...steps[0],content:'ambiguous'}]),/边界/);
 });
+
+test('a bundled decision keeps the question with the assistant and only the selection with its author',()=>{
+  const row=text=>JSON.stringify({type:'response_item',payload:{type:'message',role:'user',content:[{type:'input_text',text}]}});
+  const envelope=value=>row('<send_user_message_question_reply>\n'+JSON.stringify(value)+'\n</send_user_message_question_reply>');
+  const raw=envelope([{questionItemId:'private-id',question:'Should every item get two readers?',answer:'Only disputed items.'}]);
+  assert.deepEqual(recognize(raw+'\n'+row('One more thing.'))[0].read(),[
+    {role:'assistant',text:'Should every item get two readers?'},{role:'user',text:'Only disputed items.'},{role:'user',text:'One more thing.'}]);
+  assert.throws(()=>recognize(envelope([{question:'Only a question'}])+'\n'+row('next'))[0].read(),/问答/);
+});

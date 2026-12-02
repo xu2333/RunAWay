@@ -68,6 +68,18 @@ function antigravityTurns(rows) {
   }
   return turns;
 }
+// Codex records its question and the user's selection in one user-role envelope.
+function codexSelection(text) {
+  const match = text.trim().match(/^<send_user_message_question_reply>\s*([\s\S]*?)\s*<\/send_user_message_question_reply>$/);
+  if (!match) throw Error('选项回复记录不完整，请复制对应的问答片段。');
+  const replies = json(match[1]);
+  if (!Array.isArray(replies) || !replies.length ||
+      !replies.every(r => typeof r?.question === 'string' && r.question.trim() &&
+                          typeof r.answer === 'string' && r.answer.trim()))
+    throw Error('无法分清选项提问和用户答复，请复制对应的问答片段。');
+  return replies.flatMap(r => [...turn('assistant', r.question), ...turn('user', r.answer)]);
+}
+
 function logTurns(rows) {
   if(rows.some(r=>r?.type==='USER_INPUT' && r.source==='USER_EXPLICIT' && Number.isSafeInteger(r.step_index)))
     return antigravityTurns(rows);
@@ -76,6 +88,7 @@ function logTurns(rows) {
       const m=r.payload;
       if (r.type!=='response_item' || m?.type!=='message') return [];
       const t=blocks(m.content,['input_text','output_text']);
+      if (m.role==='user' && /^\s*<send_user_message_question_reply\b/.test(t)) return codexSelection(t);
       if (m.role==='user' && /^\s*<(?:environment_context|user_instructions|permissions instructions|subagent_notification|heartbeat|turn_aborted|INSTRUCTIONS|skills_instructions|in-app-browser-context)\b/i.test(t)) return [];
       return turn(m.role,t);
     });

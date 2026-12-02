@@ -4,7 +4,7 @@
 
 [手机打开 RunAWay · Open the preview](https://zichengxu.com/)
 
-Import a conversation file or paste an exchange, generate a short card with your own model and export it for Codex or Claude Code.
+Paste or import one conversation. Generate one portable prompt with your own model, including how you make choices and any handoff or decision rules you asked for. [See the first collaboration check.](docs/collaboration-extraction-pilot.md)
 
 Experimental: **real-person fidelity is unverified**. A prompt is a revisable hypothesis about your preferences, not an identity or permission to act.
 
