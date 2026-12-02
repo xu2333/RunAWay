@@ -1,6 +1,6 @@
 import {createIdentity} from './identity-ui.mjs';
 import {lockCase} from './holdout-core.mjs';
-import {VERSION,HEADER,length,sourcesFrom,parseJSON,makeRequest,validateAnswer,makeBundle,feedbackReport} from './core.mjs';
+import {VERSION,HEADER,length,sourcesFrom,parseJSON,makeCarryonRequest,validateAnswer,makeBundle,feedbackReport} from './core.mjs';
 import {validateCard,renderCard,cardText,makeOutputSample} from './presentation.mjs';
 const $=id=>document.getElementById(id);
 let prepared=null, answer=null, lastExport=null, sampleDraft=null;
@@ -54,11 +54,11 @@ $('source').addEventListener('input',invalidate);
 $('kind').addEventListener('change',()=>{
   invalidate();$('source-hint').textContent=$('kind').value==='trajectory'?'按「用户：」「助手：」「工具：」分段，或粘贴带 role 的来源 JSON。助手的话不会算作你的偏好证据。':'请写自己的经历。对话记录请切换类型，保留谁说了什么。';
 });
-$('budget').addEventListener('change',()=>{if(prepared){prepared.budget=budget();$('request').value=makeRequest(prepared.sources,budget());}size();});
+$('budget').addEventListener('change',()=>{if(prepared){prepared.budget=budget();$('request').value=makeCarryonRequest(prepared.sources,budget());}size();});
 $('source-file').addEventListener('change',guard(async e=>{const file=e.target.files[0];if(!file)return;if(file.size>64000)throw Error('文件超过 64 KB，请选取相关片段。');$('source').value=await file.text();invalidate();notify('文件已在本页读入，尚未发送到任何模型。');e.target.value='';}));
 $('prepare').addEventListener('click',guard(async()=>{
   const sources=sourcesFrom($('source').value,$('kind').value);const holdout=await identity.lockInput(sources);prepared={sources,kind:$('kind').value,budget:budget(),holdout};
-  $('request').value=makeRequest(sources,budget());record('source_prepared');show('model');
+  $('request').value=makeCarryonRequest(sources,budget());record('source_prepared');show('model');
   notify(`整理了 ${sources.sources.length} 段来源，其中 ${sources.sources.filter(s=>s.role==='user').length} 段是用户内容。复制前可以展开检查请求。`);
 }));
 $('copy-request').addEventListener('click',guard(async()=>{if(!prepared)throw Error('请先整理来源。');await copy($('request').value);record('request_copied');notify('请求已复制。请发给你选择的 LLM，再把完整 JSON 带回来。');}));
@@ -80,7 +80,7 @@ $('demo').addEventListener('click',guard(async()=>{
   identity.clearInput();session=freshSession();session.demo=true;record('demo_loaded');lastExport=null;$('feedback-panel').hidden=true;$('feedback-export').hidden=true;$('feedback-form').reset();$('include-content').checked=false;$('show-feedback').disabled=true;
   $('kind').value='trajectory';$('source').value=JSON.stringify(d.sources,null,2);$('budget').value='1600';
   prepared={sources:sourcesFrom($('source').value,'trajectory'),kind:'trajectory',budget:1600};answer=validateAnswer(d.answer,prepared.sources,1600);if(d.holdout_demo)prepared.holdout=await lockCase(d.holdout_demo,prepared.sources,true);
-  $('source-count').textContent=length($('source').value)+' 字符';$('answer').value=JSON.stringify(answer,null,2);$('request').value=makeRequest(prepared.sources,1600);
+  $('source-count').textContent=length($('source').value)+' 字符';$('answer').value=JSON.stringify(answer,null,2);$('request').value=makeCarryonRequest(prepared.sources,1600);
   render();notify('这是预先生成的虚构示例，没有调用模型，也没有推断你的偏好。清空本页后即可开始你自己的。');
 }));
 $('show-feedback').addEventListener('click',()=>{if(!lastExport)return;$('feedback-panel').hidden=false;$('feedback-version').textContent=`反馈绑定到最近带走的版本 ${lastExport.portable.id.slice(0,12)}。之后在编辑框中的改动不属于该版本。`;$('feedback-panel').scrollIntoView({behavior:'smooth',block:'start'});});

@@ -1,4 +1,4 @@
-import {makeRequest} from '../../../web/dist/core.mjs';
+import {makeCarryonRequest} from '../../../web/dist/core.mjs';
 
 const instructions = [
   '用户只改了上一句提议的一部分，且答复沿用了其中的具体值时，在同一条判断的 evidence 中逐字摘录两处：用上一句含具体值的提议交代指代来源（qualifies），用用户限定范围的答复说明接受了哪一部分（supports）。每处引文都标自己的 source_id；用户没有表态的部分留作未知。',
@@ -8,5 +8,5 @@ const instructions = [
 ].join('\n\n');
 
 export function pocketRequest(sources, budget) {
-  return instructions + '\n\n' + makeRequest(sources, budget);
+  return makeCarryonRequest(sources, budget, instructions);
 }

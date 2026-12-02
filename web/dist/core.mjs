@@ -56,10 +56,12 @@ export function sourcesFrom(raw,kind) {
   ]);
   for(const line of raw.split(/\r?\n/)) {
     const match=line.match(/^(用户|我|user|助手|assistant|工具|tool)\s*[:：]\s?(.*)$/i);
+    const agent=line.match(/^(orchestrator|subagent|sub-agent|主代理|子代理|主智能体|子智能体)\s*[:：]/i);
     const heading = headings.get(line.trim().toLowerCase().replace(/[:：]$/, ''));
-    if(match || heading) {
+    if(match || heading || agent) {
       if(current) messages.push(current);
-      current = match ? {role:roles[match[1].toLowerCase()], text:match[2]} : {role:heading, text:''};
+      if (agent) current = {role:'assistant', text:line};
+      else current = match ? {role:roles[match[1].toLowerCase()], text:match[2]} : {role:heading, text:''};
     }
     else if(current) current.text+='\n'+line;
     else if(line.trim()) throw Error('对话请用「用户：」「助手：」「工具：」分段，或导入带角色的来源 JSON。');
@@ -100,6 +102,13 @@ export function validateAnswer(answer,sources,budget) {
   }
   if(answer.manual!==undefined)validateManual(answer.manual,answer.claims);
   return answer;
+}
+export function makeCarryonRequest(sources, budget, additionalGuidance = '') {
+  return [
+    '同一段材料读两遍。先找用户在具体情境中如何选择、取舍，再找用户对协作的要求：谁负责什么，何时把什么交给谁，哪些事可自行推进，哪些决定由谁作出。把两遍有依据的判断一起写入现有 claims，再合成唯一的 prompt。相互依赖的取舍和协作条件写在一起。',
+    '协作判断的 supports 必须逐字引出用户提出、纠正或确认该做法的话。用户回应提议时，用 qualifies 引出提议者及原提议，只保留实际获同意的范围。工具默认流程、自动派工、助手自己选的实现和一次顺利执行都不能单独证明用户偏好。一次交代按 task_requirement 限定情境；角色或拍板人没有交代就留作未知。写可迁移的职责和交接条件，保留确有依据的限制。没有用户依据时省去协作规则，照常生成有依据的个人取舍。',
+    additionalGuidance, makeRequest(sources, budget),
+  ].filter(Boolean).join('\n\n');
 }
 export function makeRequest(sources,budget) {
   validateSources(sources);
