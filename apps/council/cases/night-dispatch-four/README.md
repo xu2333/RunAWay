@@ -1,0 +1,7 @@
+# Four faults in twelve night shifts
+
+This paired variant changes only the observed fault count from five to four. The card, deadlines, capacities, prompt instructions, models, slot order and independent-response boundary all come from the archived five-fault case. Both advisers receive the same question without an assigned position. The secretary sees the card in both conditions. Only the fourth call adds the two advisers' verbatim answers. Neither model role sees the scoring rubric, earlier responses or scores.
+
+Run `python3 apps/council/cases/night-dispatch-four/freeze.py /path/to/new/runner` from a checkout containing commit 90703dd. It creates a fresh directory and prints the exact static requests, synthesis template and scope digest without invoking a model. Follow the previous pilot's subscription-only approval and stopping rules. Only the assessor's arithmetic is updated for the new frequency.
+
+Record each anonymized secretary's immediate action, conditional branches where applicable, factual support, feasibility, sentence count and clarity before revealing the methods. Then classify all three independent initial actions. A supported 2–1 split, the direct secretary retaining its own minority recommendation, and a change toward a lone adviser are distinct outcomes. Compare this case to the original only after scoring it independently. Both risk objectives are admissible.
