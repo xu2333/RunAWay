@@ -9,3 +9,18 @@ Only the secretary is called, using four new GPT-6.2 Sol subscription sessions, 
 See the [frozen blind assessment](rubric.md) for the joint endpoint and denominator.
 
 Run `python3 trial.py freeze PREVIOUS_STATE NEW_STATE` with the locally retained four-fault packet to build the exact requests. This performs no inference. The live entrypoint requires a separate scope-bound approval in NEW_STATE and writes its first execution record exclusively.
+
+## Subscription results
+
+All four new secretary sessions returned. The anonymous scores were sealed before opening the method key. Each denominator below is two independently generated answers on the same fixed input.
+
+| Criterion | Prior prompt | Added tradeoff sentence |
+| --- | ---: | ---: |
+| Executable first sentence with both testing branches | 2/2 | 2/2 |
+| Correct lower expected missed deliveries under testing | 2/2 | 2/2 |
+| Testing can leave 24 readers waiting | 2/2 | 0/2 |
+| Rewriting the north batch caps missed deliveries at 12 | 0/2 | 2/2 |
+| Clear answer within three sentences | 2/2 | 2/2 |
+| All criteria in the same answer | **0/2** | **0/2** |
+
+In both baseline answers the 12-person figure appeared only as an average. Both candidate answers made the alternative's guarantee explicit but mentioned 24 only as the number of north cards repaired. Both also spent part of their final sentence discussing the south-only option. The operational decision was consistent across all four outputs. The added instruction exchanged one omission for another and did not improve the joint endpoint. These four outputs do not establish what caused the omissions. The default secretary prompt stays unchanged.
