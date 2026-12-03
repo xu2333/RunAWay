@@ -9,3 +9,9 @@ For this first comparison the model roles and fictional question are fixed. Two 
 Once authorized, use `pilot.py run --state DIR` or `serve.py --subscription --state DIR` from this directory. The website button starts the approved batch or reads its existing result. Inspect `execution/blind.private.json` against the [scoring criteria](rubric.md) before opening the mapping and opinions. The public website remains separate from this loopback-only prototype.
 
 Run `python3 -m unittest discover -s apps/council` for local regression checks.
+
+## First subscription comparison
+
+All four assigned native-client sessions returned. Each of the three independent answers identified the same 15-minute overlap and chose to retain the first batch's code and replace and proof the second batch's code. Both secretary outputs preserved that decision and used exactly three sentences. The direct answer had 147 non-whitespace characters and the combined answer had 204. The latter gave separate instructions for the printer and the backend and made the 12-minute proof versus 20-minute deadline explicit. It also requested an immediate transfer of the new code, although the second batch had a later deadline.
+
+There was no minority on the focal decision, so minority uptake is untested. The concrete decision did not change. This was one fictional case, with one output per condition; original replies and the blinded item-level review are local.
