@@ -4,7 +4,7 @@ The native iOS 15.4+ / Android 7+ prototype bundles its interface and validation
 the app. It reads only files you select and writes only exports you request.
 There is no RunAWay account, backend, telemetry, automatic upload or API key.
 
-[Open the mobile web preview](https://xu2333.github.io/RunAWay/). The browser downloads exports to the device. The native apps use the system document picker.
+[Open the mobile web preview](https://zichengxu.com/). The browser downloads exports to the device. The native apps use the system document picker.
 
 ## Use it
 
@@ -124,10 +124,12 @@ One extraction and one fresh-project answer consumed 20,309 reported input token
 
 ## Publish the phone preview
 
-Build in `apps/mobile` with the locked dependencies and `npm run build`. Publish only `dist/index.html`, `dist/app.js`, `dist/style.css` and `dist/icon.svg` to the root of the `gh-pages` branch, keeping the existing `.nojekyll` and `CNAME` (zichengxu.com) files in place. Serve it over HTTPS. Check each public asset against the build before linking a new version.
+Build in `apps/mobile` with the locked dependencies and `npm run build`. The desktop/phone website is built into `site-dist/`; Capacitor continues to use `dist/`. Publish only `site-dist/index.html`, `site-dist/app.js`, `site-dist/style.css` and `site-dist/icon.svg` to the root of the `gh-pages` branch, keeping the existing `.nojekyll` and `CNAME` (zichengxu.com) files in place. Serve it over HTTPS. Check each public asset against the build before linking a new version.
 
 The [designated-value comparison](../benchmarks/designated-value-v1/README.md) follows the naming loss through extraction, export and two fresh sessions per card. The Thanksgiving launch scope is the article and phone web preview. Native Android acceptance awaits the existing release signing key.
 
 In the 12-call follow-up on the same fictional dialogue, one of two original cards and both revised cards kept the name and undated rule. All four fresh sessions reading revised cards returned exactly “纸鹤”. The two sessions reading the original card that had generalized the name both returned “档案资料”. See the [per-card results and exact replies](../benchmarks/designated-value-v1/README.md#observed-on-the-frozen-commit).
 
-The article entry opens the dialogue field directly. “先看「纸鹤」示例” previews the source dialogue and measured card body without replacing a draft. Readers can explicitly open the full 267-character fictional card from [the naming comparison](../benchmarks/designated-value-v1/README.md#observed-on-the-frozen-commit). It can be inspected or exported offline. Readers can switch to their own dialogue, copy the extraction request into their model, then paste back its JSON. After review they can copy the whole card for a new conversation or download a project ZIP.
+The earlier phone acceptance used the native-style interface described below. The current website opens directly on a dialogue field and an import button. Every website screen shows at most two controls, counting text fields and links. See the [local one-click preview and provider shortlist](../apps/mobile/preview/README.md).
+
+In the earlier interface, the article entry opened the dialogue field directly. “先看「纸鹤」示例” previews the source dialogue and measured card body without replacing a draft. Readers can explicitly open the full 267-character fictional card from [the naming comparison](../benchmarks/designated-value-v1/README.md#observed-on-the-frozen-commit). It can be inspected or exported offline. Readers can switch to their own dialogue, copy the extraction request into their model, then paste back its JSON. After review they can copy the whole card for a new conversation or download a project ZIP.
