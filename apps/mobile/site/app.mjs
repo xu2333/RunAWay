@@ -1,3 +1,4 @@
+import {recordVisit} from './visit.mjs';
 import {Session} from '../src/session.mjs';
 import {recognize,readConversationFile,pack} from '../src/conversation-import.mjs';
 import {clipboardMessages,groupParagraphs} from '../src/clipboard-messages.mjs';
@@ -50,10 +51,10 @@ function source(){
   const file=document.createElement('input');
   file.type='file';file.hidden=true;file.accept='.zip,.json,.jsonl,.md,.txt';content.append(file);
   const next=action(draft.trim()?'用这段对话':'或从文件导入',()=>{
-    if(draft.trim())return intake(draft);
+    if(draft.trim()){recordVisit('source');return intake(draft);}
     file.click();
   });
-  field.oninput=()=>{draft=field.value;if(clip?.plain!==draft)clip=null;next.textContent=draft.trim()?'用这段对话':'或从文件导入';status.textContent='';};
+  field.oninput=()=>{draft=field.value;if(draft.trim())recordVisit('input');if(clip?.plain!==draft)clip=null;next.textContent=draft.trim()?'用这段对话':'或从文件导入';status.textContent='';};
   field.onpaste=e=>{
     const plain=e.clipboardData?.getData('text/plain')??'';
     const messages=clipboardMessages(plain,e.clipboardData?.getData('text/html')??'');
@@ -61,6 +62,7 @@ function source(){
   };
   file.onchange=async()=>{
     const selected=file.files[0];if(!selected)return;
+    recordVisit('input');recordVisit('source');
     const here=epoch;next.disabled=true;
     try{
       const {chats,raw}=await readConversationFile(selected);
@@ -104,6 +106,7 @@ function reviewBlocks(turns){
   step();
 }
 function labelParts(raw){
+  recordVisit('roles');
   const texts=clip?.plain===raw?clip.messages:null;
   const pieces=texts??raw.split(/(\n[ \t]*\n(?:[ \t]*\n)*)/);
   const parts=texts?texts.map((text,i)=>({text,separator:i?'\n\n':''})):
@@ -123,7 +126,7 @@ async function intake(raw){
   let obj;
   if(raw.trimStart().startsWith('{')){try{obj=JSON.parse(raw);}catch{}}
   if(['runaway_mobile_archive','browser_session','portable_expression'].includes(obj?.artifact_type)){
-    await session.restore(raw);return result();
+    await session.restore(raw);recordVisit('restored');return result();
   }
   const chats=recognize(raw);if(chats)return chooseChat(chats);
   try{prepare(raw);}catch(e){
@@ -133,6 +136,7 @@ async function intake(raw){
 }
 function prepare(raw){
   request=session.prepare(raw,'trajectory',budget);answerDraft='';
+  recordVisit('ready');
   screen('用哪个聊天工具？','请求会包含下面这段材料。点一下复制并打开聊天，由你粘贴发送。无需 API key。');
   action('用 ChatGPT',()=>launch('https://chatgpt.com/'));
   action('用 Claude',()=>launch('https://claude.ai/new'));
@@ -147,12 +151,15 @@ async function launch(url){
   try{await writing;}
   catch{
     tab?.close();
+    recordVisit('manual_copy');
     screen('复制这段请求','浏览器没有允许自动复制。请复制选中的文字，再打开聊天。');
     const field=textarea('提炼请求',request);field.readOnly=true;field.select();
-    action('复制好了，打开聊天',()=>{window.open(url,'_blank','noopener,noreferrer');receive();});
+    action('复制好了，打开聊天',()=>{recordVisit('taken');window.open(url,'_blank','noopener,noreferrer');receive();});
     return;
   }
+  recordVisit('taken');
   if(tab && !tab.closed){tab.location.replace(url);receive();return;}
+  recordVisit('popup_blocked');
   screen('请求已复制','浏览器拦住了新窗口。打开聊天粘贴发送，复制回复后回到本页。');
   link('打开聊天',url);action('我拿到回复了',receive);
 }
@@ -163,18 +170,20 @@ function receive(){
   async function check(){
     if(!field.isConnected || !field.value.trim())return;
     try{
+      recordVisit('reply');
       let reply=field.value;
       if(bytes(reply)<=512000){
         const fences=[...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
         if(fences.length===1)reply=fences[0][1];
       }
-      session.importAnswer(reply);result();
+      session.importAnswer(reply);recordVisit('valid');result();
     }
     catch(e){
+      recordVisit('rejected');
       status.textContent=e.message;actions.replaceChildren();
       action('复制修正要求',async()=>{
         const instruction='网页核对结果时提示「'+e.message+'」。请按本对话最初的提炼请求修正，并重新给出完整 JSON。';
-        await copyText(instruction);status.textContent='已复制。发回刚才的聊天，再用新回复替换框里的内容。';field.select();
+        await copyText(instruction);recordVisit('repair');status.textContent='已复制。发回刚才的聊天，再用新回复替换框里的内容。';field.select();
       });
     }
   }
@@ -185,7 +194,7 @@ function result(){
   screen(session.answer?.name??'你的随身短卡','读一遍，符合你的意思就复制给下一个助手。');
   code(prompt);
   action('复制短卡',async()=>{
-    await copyText(prompt);
+    await copyText(prompt);recordVisit('copied');
     screen('短卡已复制','贴进新聊天就能用。如果想看它从哪句原话里学到了什么，也可以在这里核对。');
     action('导出或分享',options);action('核对这张卡',inspect);
   });
@@ -217,6 +226,7 @@ function exportProject(){
     const {portable}=await session.bundle();
     const bundle=await makeBundle(adapter.id,portable.text,RUNAWAY_HARNESS_SOURCES);
     await saveFile('runaway-'+adapter.id+'.zip',bundle.bytes,'application/zip');
+    recordVisit('download');
     screen('接进 '+adapter.label,'解压下载的 ZIP。在解压目录的终端运行下面的命令，把路径换成你的项目目录。');
     code('node install.mjs --project "/path/to/your/project"');action('回到短卡',result);
   });
@@ -239,4 +249,5 @@ function inspect(){
   });
 }
 window.addEventListener('popstate',source);
+recordVisit('opened');
 source();

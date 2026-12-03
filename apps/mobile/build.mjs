@@ -8,10 +8,18 @@ import {SOURCE_FILES} from '../../packages/harnesses/bundle.mjs';
 const root = fileURLToPath(new URL('.',import.meta.url));
 const sources = {};
 for (const name of SOURCE_FILES) sources[name] = await readFile(new URL('../../packages/harnesses/'+name,import.meta.url),'utf8');
-for (const [source,output] of [['src','dist'],['site','site-dist']]) {
+const preview = process.argv.includes('--local-funnel');
+const targets = preview ? [['site','funnel-dist']] : [['src','dist'],['site','site-dist']];
+for (const [source,output] of targets) {
   await rm(path.join(root,output),{recursive:true,force:true});
   await mkdir(path.join(root,output),{recursive:true});
   await build({entryPoints:[path.join(root,source,'app.mjs')],outfile:path.join(root,output,'app.js'),
+    plugins: preview ? [{
+      name:'local-funnel',
+      setup(builder) {
+        builder.onResolve({filter:/^\.\/visit\.mjs$/}, () => ({path:path.join(root,'preview/funnel/visit.mjs')}));
+      },
+    }] : [],
     bundle:true,format:'esm',platform:'browser',target:['safari15.4','chrome100'],
     define:{RUNAWAY_HARNESS_SOURCES:JSON.stringify(sources)},logLevel:'warning'});
   // Keep an updated page from running a previous release's cached event handlers.
@@ -22,4 +30,9 @@ for (const [source,output] of [['src','dist'],['site','site-dist']]) {
   await copyFile(path.join(root,source,'style.css'),path.join(root,output,'style.css'));
   await copyFile(path.join(root,'assets/icon.svg'),path.join(root,output,'icon.svg'));
 }
-console.log('Bundled local mobile assets. No server, credentials, analytics or model calls.');
+if (preview) {
+  for (const name of ['report.html','report.mjs','visit.mjs']) {
+    await copyFile(path.join(root,'preview/funnel',name),path.join(root,'funnel-dist',name));
+  }
+}
+console.log(preview ? 'Built the loopback-only funnel preview.' : 'Built the offline app and static website.');
