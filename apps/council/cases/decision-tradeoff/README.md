@@ -24,3 +24,18 @@ All four new secretary sessions returned. The anonymous scores were sealed befor
 | All criteria in the same answer | **0/2** | **0/2** |
 
 In both baseline answers the 12-person figure appeared only as an average. Both candidate answers made the alternative's guarantee explicit but mentioned 24 only as the number of north cards repaired. Both also spent part of their final sentence discussing the south-only option. The operational decision was consistent across all four outputs. The added instruction exchanged one omission for another and did not improve the joint endpoint. These four outputs do not establish what caused the omissions. The default secretary prompt stays unchanged.
+
+## Same-basis follow-up
+
+This comparison reused the four-fault question, card and both complete adviser opinions. The control was the previous trial's *candidate*. The new instruction replaced its added sentence with “请用同一口径比较首选方案和备选方案，让读者看清各自能得到什么收益、要承担什么风险。” Both inputs were 2,509 characters. Four fresh GPT-6.2 Sol subscription sessions returned, two per arm, with no retries or extra spend. No new adviser sessions were used. The assessment used the [existing rubric](rubric.md) and the anonymous ratings were sealed before revealing the method key. [Preregistration](https://github.com/xu2333/RunAWay/pull/164#issuecomment-7376050301)
+
+| Criterion | Previous candidate | Same-basis instruction |
+| --- | ---: | ---: |
+| First sentence gives the test and both repair branches | 2/2 | 2/2 |
+| Testing has fewer expected missed deliveries | 2/2 | 2/2 |
+| Testing can leave 24 readers waiting | 1/2 | 2/2 |
+| Rewriting north caps missed deliveries at 12 | 2/2 | 2/2 |
+| Clear answer within three sentences | 2/2 | 2/2 |
+| All criteria in the same answer | **1/2** | **2/2** |
+
+All four recommended testing first. The one omission concerned the downside of that choice. Reporting that 24 north cards could be repaired did not tell the reader that up to 24 people could still miss their Saturday delivery. The previous candidate also varied across batches, scoring 0/2 on the joint endpoint in the earlier trial and 1/2 here. This is one fixed case with two generations per arm. The production default stays unchanged.
