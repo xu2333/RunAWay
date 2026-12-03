@@ -6,6 +6,12 @@ Use Python 3.9 or newer. There are no runtime dependencies. Run every offline te
 
 Tests and public examples must use fictional or explicitly public, licensed material. Do not submit private trajectories, resumes, model logs, credentials or screenshots of personal profiles in issues or pull requests. Prefer a small fictional reproduction of the failure. The local research workspace is not the public release tree.
 
+## Share a trajectory pattern
+
+Start with a decision or correction from a conversation you found valuable. In a GitHub issue or pull request, describe the reusable rule, give a short fictional exchange that illustrates when it applies, and include an exception if it has one. Keep the original conversation on your device.
+
+Tell us how you would like to be credited (a handle, pseudonym, or “anonymous”). When a pattern is included, its README entry links to the public example or check and names what the contributor supplied. For a joint contribution, list the names each person has agreed to publish.
+
 New extraction behavior should retain exact source attribution and distinguish user statements, self-reports, assistant messages and editor annotations. Passing schema checks or model critique is not evidence that a prompt reproduces a person. Changes to compression should account for omitted claims and preserve relevant conditions and linked counterexamples. A smaller character count is not a token measurement or a fidelity result.
 
 New harness bindings should preserve existing file bytes outside managed blocks, detect conflicting edits, support removal, and state whether they were tested only as file bindings or also in a real harness session. Generation tests that call a model must be explicit opt-ins and use a documented data scope. CI makes no model calls and needs no provider credentials.

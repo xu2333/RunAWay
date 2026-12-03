@@ -26,4 +26,12 @@ Open **http://127.0.0.1:8080**:
 
 The browser does not automatically scan or upload your history. Sending the request to your chosen model is your own explicit step. Keep private archives private.
 
+## Trajectory credits · 轨迹贡献榜
+
+| Contributor | Pattern contributed | Evidence |
+| --- | --- | --- |
+| [@xu2333](https://github.com/xu2333) | Multi-agent handoff. A workstream flags a blocker as it arises. The coordinator brings the choice to the user and carries their decision back to that workstream. | [Extraction and three-client handoff](docs/collaboration-extraction-pilot.md) |
+
+Have a conversation that taught your agent how to work with you? [Contribute the pattern using a fictional example](CONTRIBUTING.md#share-a-trajectory-pattern).
+
 [What has actually been shown](RESULTS.md) · [Full guide](QUICKSTART.md) · [Contributing](CONTRIBUTING.md) · [MIT License](LICENSE)
