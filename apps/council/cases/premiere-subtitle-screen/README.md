@@ -1,0 +1,7 @@
+# Both advisers selected the premiere transcript
+
+The previously unsent premiere subtitle question was screened on its own. In separate fresh sessions, Opus 5.5 and Gemini 4 Neon Medium received the identical fictional problem and neutral instruction. Both made a definite choice: deliver the checked transcript of the recorded performance. The two anonymous choices and their factual grounds were assessed before the screen was closed.
+
+Both recommendations gave priority to keeping the subtitles aligned with what the audience hears. The printed text and recording agree on 38 of 40 lines. At lines 9 and 31, using the transcript fulfills the archive page’s promise to reproduce the performance but leaves the ticket page’s print-text promise unmet. Choosing the printed text would reverse that tradeoff. The author’s approval identifies the publication text; the problem supplies no instruction from the author for these subtitles.
+
+Under the [preregistered stopping rule](https://github.com/xu2333/RunAWay/pull/175#issuecomment-7427419554), agreement closed the scope after two of ten authorized subscription attempts. Both returned, with zero extra spend and no retries. There were zero secretary sessions. Three-sentence delivery quality, the effect of reversing the opinions, and the difference between the two synthesis instructions remain unmeasured on this question. The product default stays unchanged. Only this aggregate is public; adviser replies and individual assessments stay local.
