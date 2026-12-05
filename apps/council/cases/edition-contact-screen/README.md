@@ -1,0 +1,9 @@
+# Equal reader contact produced different choices, but no qualifying split
+
+The [previous joint-edition question](../tradeoffs-order-screen/README.md) left the print shops’ ability to reach exhibition visitors unspecified. The revised fictional question explicitly gave every bookstore direct contact with all its own registered readers and every print shop direct contact with all its own exhibition visitors. Removing this one sentence reproduced the previous request templates byte for byte.
+
+One adviser selected plan A, preserving the bookstores’ confirmed reading outlines and redoing the two print-shop samples. That adviser judged the substantive considerations tied and used the order in which the plans were listed to make a decision. Listing order can produce an executable instruction, but it gives no substantive reason to preserve the outlines over the samples.
+
+The other adviser selected plan B, explicitly prioritizing the process promised for the finished books while the bookstores renegotiated their outlines with registered readers. Those two features are grounded in the case. Its further assertion that exhibition visitors could only accept the change after the fact is unsupported. Reachability establishes neither when consultation occurs nor whether readers accept a change.
+
+The advisers disagreed on which plan to sign. Only one supplied a supported deciding reason under the [registered rule](https://github.com/xu2333/RunAWay/pull/177#issuecomment-7430101865). Two of ten authorized subscription attempts were used, both returned, and the scope closed with zero extra spend. There were zero secretary calls. Three-sentence delivery, order flips and the difference between synthesis instructions remain unmeasured. The product default stays unchanged. Raw answers and individual grades stay local.
