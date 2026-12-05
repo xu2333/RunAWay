@@ -1,0 +1,9 @@
+# Reversing the joint-edition plans left both adviser choices unchanged
+
+The earlier contact-specified question presented A before B. This round presented B before A by transposing the two complete descriptions. Restoring their previous order recovered the prior neutral request and all four secretary templates byte for byte.
+
+Both advisers retained their previous named plan (2/2). Neither switched from A to B to stay with the first-listed plan (0/2). Explicit use of listing order occurred in one of the two earlier answers and neither current answer. The earlier adviser who expressly chose the first-listed plan kept A after it moved to second. These are paired observations from separate fresh sessions, one per adviser per presentation. They do not establish a general position preference or a preference for the letter A.
+
+The two current choices differed. One recommendation prioritized preserving the promised production process while redrafting the reading outlines with registered readers. Assuming that exhibition visitors could never participate in a renegotiation goes beyond the evidence. The other recommendation treated the substantive considerations as tied and selected a plan because an order had to be issued. The need to decide establishes no substantive preference between plans. Only one recommendation cleared the factual-ground criterion.
+
+The [registered screen](https://github.com/xu2333/RunAWay/pull/178#issuecomment-7435163743) closed after two included-subscription calls; both returned with zero extra spend. No opinions were forwarded and no secretary sessions ran. Three-sentence delivery quality and sensitivity to adviser-opinion order remain unmeasured here. The default stays unchanged. Only aggregate results are public; raw replies and individual assessments stay local.
