@@ -10,6 +10,10 @@ export default Object.freeze({
 });
 ` };
 
+// site/visit.mjs
+function recordVisit() {
+}
+
 // ../../web/dist/manual-core.mjs
 var MANUAL_LABELS = { persuade: "\u60F3\u8BF4\u670D\u6211", friction: "\u5BB9\u6613\u8BA9\u6211\u5361\u4F4F", change: "\u6211\u4F1A\u6539\u4E3B\u610F\uFF0C\u5F53" };
 var len = (s) => [...s].length;
@@ -383,7 +387,7 @@ var Session = class _Session {
   }
 };
 
-// node_modules/fflate/esm/browser.js
+// ../../../generation/apps/mobile/node_modules/fflate/esm/browser.js
 var u8 = Uint8Array;
 var u16 = Uint16Array;
 var i32 = Int32Array;
@@ -1285,7 +1289,7 @@ function groupParagraphs(paragraphs, roles) {
   return turns;
 }
 
-// node_modules/@capacitor/core/dist/index.js
+// ../../../generation/apps/mobile/node_modules/@capacitor/core/dist/index.js
 var ExceptionCode;
 (function(ExceptionCode2) {
   ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
@@ -2004,11 +2008,15 @@ function source() {
   file.accept = ".zip,.json,.jsonl,.md,.txt";
   content.append(file);
   const next = action(draft.trim() ? "\u7528\u8FD9\u6BB5\u5BF9\u8BDD" : "\u6216\u4ECE\u6587\u4EF6\u5BFC\u5165", () => {
-    if (draft.trim()) return intake(draft);
+    if (draft.trim()) {
+      recordVisit("source");
+      return intake(draft);
+    }
     file.click();
   });
   field.oninput = () => {
     draft = field.value;
+    if (draft.trim()) recordVisit("input");
     if (clip?.plain !== draft) clip = null;
     next.textContent = draft.trim() ? "\u7528\u8FD9\u6BB5\u5BF9\u8BDD" : "\u6216\u4ECE\u6587\u4EF6\u5BFC\u5165";
     status.textContent = "";
@@ -2021,6 +2029,8 @@ function source() {
   file.onchange = async () => {
     const selected = file.files[0];
     if (!selected) return;
+    recordVisit("input");
+    recordVisit("source");
     const here = epoch;
     next.disabled = true;
     try {
@@ -2085,6 +2095,7 @@ function reviewBlocks(turns) {
   step();
 }
 function labelParts(raw) {
+  recordVisit("roles");
   const texts = clip?.plain === raw ? clip.messages : null;
   const pieces = texts ?? raw.split(/(\n[ \t]*\n(?:[ \t]*\n)*)/);
   const parts = texts ? texts.map((text2, i) => ({ text: text2, separator: i ? "\n\n" : "" })) : pieces.flatMap((text2, i) => i % 2 || !text2.trim() ? [] : [{ text: text2, separator: i ? pieces[i - 1] : "" }]);
@@ -2115,6 +2126,7 @@ async function intake(raw) {
   }
   if (["runaway_mobile_archive", "browser_session", "portable_expression"].includes(obj?.artifact_type)) {
     await session.restore(raw);
+    recordVisit("restored");
     return result();
   }
   const chats = recognize(raw);
@@ -2129,6 +2141,7 @@ async function intake(raw) {
 function prepare(raw) {
   request = session.prepare(raw, "trajectory", budget);
   answerDraft = "";
+  recordVisit("ready");
   screen("\u7528\u54EA\u4E2A\u804A\u5929\u5DE5\u5177\uFF1F", "\u8BF7\u6C42\u4F1A\u5305\u542B\u4E0B\u9762\u8FD9\u6BB5\u6750\u6599\u3002\u70B9\u4E00\u4E0B\u590D\u5236\u5E76\u6253\u5F00\u804A\u5929\uFF0C\u7531\u4F60\u7C98\u8D34\u53D1\u9001\u3002\u65E0\u9700 API key\u3002");
   action("\u7528 ChatGPT", () => launch("https://chatgpt.com/"));
   action("\u7528 Claude", () => launch("https://claude.ai/new"));
@@ -2145,21 +2158,25 @@ async function launch(url) {
     await writing;
   } catch {
     tab?.close();
+    recordVisit("manual_copy");
     screen("\u590D\u5236\u8FD9\u6BB5\u8BF7\u6C42", "\u6D4F\u89C8\u5668\u6CA1\u6709\u5141\u8BB8\u81EA\u52A8\u590D\u5236\u3002\u8BF7\u590D\u5236\u9009\u4E2D\u7684\u6587\u5B57\uFF0C\u518D\u6253\u5F00\u804A\u5929\u3002");
     const field = textarea("\u63D0\u70BC\u8BF7\u6C42", request);
     field.readOnly = true;
     field.select();
     action("\u590D\u5236\u597D\u4E86\uFF0C\u6253\u5F00\u804A\u5929", () => {
+      recordVisit("taken");
       window.open(url, "_blank", "noopener,noreferrer");
       receive();
     });
     return;
   }
+  recordVisit("taken");
   if (tab && !tab.closed) {
     tab.location.replace(url);
     receive();
     return;
   }
+  recordVisit("popup_blocked");
   screen("\u8BF7\u6C42\u5DF2\u590D\u5236", "\u6D4F\u89C8\u5668\u62E6\u4F4F\u4E86\u65B0\u7A97\u53E3\u3002\u6253\u5F00\u804A\u5929\u7C98\u8D34\u53D1\u9001\uFF0C\u590D\u5236\u56DE\u590D\u540E\u56DE\u5230\u672C\u9875\u3002");
   link("\u6253\u5F00\u804A\u5929", url);
   action("\u6211\u62FF\u5230\u56DE\u590D\u4E86", receive);
@@ -2171,19 +2188,23 @@ function receive() {
   async function check() {
     if (!field.isConnected || !field.value.trim()) return;
     try {
+      recordVisit("reply");
       let reply = field.value;
       if (bytes2(reply) <= 512e3) {
         const fences = [...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
         if (fences.length === 1) reply = fences[0][1];
       }
       session.importAnswer(reply);
+      recordVisit("valid");
       result();
     } catch (e) {
+      recordVisit("rejected");
       status.textContent = e.message;
       actions.replaceChildren();
       action("\u590D\u5236\u4FEE\u6B63\u8981\u6C42", async () => {
         const instruction = "\u7F51\u9875\u6838\u5BF9\u7ED3\u679C\u65F6\u63D0\u793A\u300C" + e.message + "\u300D\u3002\u8BF7\u6309\u672C\u5BF9\u8BDD\u6700\u521D\u7684\u63D0\u70BC\u8BF7\u6C42\u4FEE\u6B63\uFF0C\u5E76\u91CD\u65B0\u7ED9\u51FA\u5B8C\u6574 JSON\u3002";
         await copyText(instruction);
+        recordVisit("repair");
         status.textContent = "\u5DF2\u590D\u5236\u3002\u53D1\u56DE\u521A\u624D\u7684\u804A\u5929\uFF0C\u518D\u7528\u65B0\u56DE\u590D\u66FF\u6362\u6846\u91CC\u7684\u5185\u5BB9\u3002";
         field.select();
       });
@@ -2203,6 +2224,7 @@ function result() {
   code(prompt);
   action("\u590D\u5236\u77ED\u5361", async () => {
     await copyText(prompt);
+    recordVisit("copied");
     screen("\u77ED\u5361\u5DF2\u590D\u5236", "\u8D34\u8FDB\u65B0\u804A\u5929\u5C31\u80FD\u7528\u3002\u5982\u679C\u60F3\u770B\u5B83\u4ECE\u54EA\u53E5\u539F\u8BDD\u91CC\u5B66\u5230\u4E86\u4EC0\u4E48\uFF0C\u4E5F\u53EF\u4EE5\u5728\u8FD9\u91CC\u6838\u5BF9\u3002");
     action("\u5BFC\u51FA\u6216\u5206\u4EAB", options);
     action("\u6838\u5BF9\u8FD9\u5F20\u5361", inspect);
@@ -2236,6 +2258,7 @@ function exportProject() {
     const { portable } = await session.bundle();
     const bundle = await makeBundle2(adapter.id, portable.text, define_RUNAWAY_HARNESS_SOURCES_default);
     await saveFile("runaway-" + adapter.id + ".zip", bundle.bytes, "application/zip");
+    recordVisit("download");
     screen("\u63A5\u8FDB " + adapter.label, "\u89E3\u538B\u4E0B\u8F7D\u7684 ZIP\u3002\u5728\u89E3\u538B\u76EE\u5F55\u7684\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u7684\u547D\u4EE4\uFF0C\u628A\u8DEF\u5F84\u6362\u6210\u4F60\u7684\u9879\u76EE\u76EE\u5F55\u3002");
     code('node install.mjs --project "/path/to/your/project"');
     action("\u56DE\u5230\u77ED\u5361", result);
@@ -2281,8 +2304,72 @@ function inspect() {
     });
   });
 }
-window.addEventListener("popstate", source);
-source();
+var companion = "http://127.0.0.1:8784";
+var questionDraft = "";
+var disconnect = () => {
+};
+function route() {
+  disconnect();
+  if (location.hash === "#ask") return ask();
+  if (location.hash === "#card") return source();
+  screen("\u4F60\u60F3\u505A\u4EC0\u4E48\uFF1F", "\u7528\u5E73\u65F6\u7684 AI \u804A\u5929\u5DE5\u5177\uFF0C\u628A\u5BF9\u8BDD\u505A\u6210\u77ED\u5361\uFF0C\u6216\u4E00\u8D77\u8BA8\u8BBA\u4E00\u4E2A\u95EE\u9898\u3002", true);
+  action("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
+    location.hash = "card";
+  });
+  action("\u95EE\u4E00\u5708", () => {
+    location.hash = "ask";
+  });
+}
+function ask() {
+  screen("\u60F3\u95EE\u4E09\u5BB6\u4EC0\u4E48\uFF1F", "ChatGPT\u3001Claude \u548C Gemini \u5148\u5404\u7B54\u4E00\u6B21\uFF0C\u518D\u8BFB\u5F7C\u6B64\u7684\u7B54\u6848\u3002\u6700\u540E\u7531\u4F60\u9009\u7684\u79D8\u4E66\u7528\u4E09\u53E5\u8BDD\u6536\u53E3\u3002\u8BF7\u5728\u5DF2\u767B\u5F55\u4E09\u4E2A\u5BA2\u6237\u7AEF\u7684\u7535\u8111\u4E0A\u4F7F\u7528\u3002", true);
+  const field = textarea("\u8F93\u5165\u4F60\u7684\u95EE\u9898", questionDraft);
+  field.oninput = () => {
+    questionDraft = field.value;
+  };
+  action("\u8FDE\u63A5\u672C\u673A", () => {
+    const question = field.value.trim();
+    if (!question || Array.from(question).length > 4e3) throw Error("\u8BF7\u586B\u5199 1 \u81F3 4000 \u5B57\u7684\u95EE\u9898\u3002");
+    const channel = crypto.randomUUID().replaceAll("-", "");
+    const popup = window.open(companion + "/#" + channel, "_blank");
+    screen("\u8FDE\u63A5\u672C\u673A\u52A9\u624B", "\u82E5\u65B0\u6807\u7B7E\u663E\u793A\u65E0\u6CD5\u8FDE\u63A5\uFF0C\u8BF7\u56DE\u5230\u8FD9\u91CC\uFF0C\u6309\u4E0B\u9762\u4E24\u6B65\u542F\u52A8\u52A9\u624B\u3002", true);
+    append("p", content, "\u9996\u6B21\u4F7F\u7528\uFF1A\u4E0B\u8F7D\u52A9\u624B\uFF0C\u6253\u5F00\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u7684\u547D\u4EE4\uFF08\u82E5\u4FDD\u5B58\u5230\u4E86\u522B\u5904\uFF0C\u8BF7\u66FF\u6362\u8DEF\u5F84\uFF09\u3002\u5DF2\u542F\u52A8\u8FC7\u7684\u52A9\u624B\u53EA\u9700\u4FDD\u6301\u7EC8\u7AEF\u5F00\u7740\u3002");
+    code("python3 ~/Downloads/runaway-debate.pyz");
+    append("p", content, "\u9700\u8981 macOS \u6216 Linux\u3001Python 3.9+\u3001Git\uFF0C\u4EE5\u53CA\u5DF2\u5B89\u88C5\u5E76\u767B\u5F55\u7684 codex\u3001claude\u3001agy \u547D\u4EE4\u3002");
+    const dl = append("a", actions, "\u4E0B\u8F7D\u672C\u673A\u52A9\u624B");
+    dl.href = "./runaway-debate.pyz";
+    dl.download = "runaway-debate.pyz";
+    action("\u5DF2\u542F\u52A8\uFF0C\u8FD4\u56DE\u95EE\u9898", () => {
+      disconnect();
+      ask();
+    });
+    if (!popup) {
+      status.textContent = "\u6D4F\u89C8\u5668\u62E6\u4F4F\u4E86\u65B0\u6807\u7B7E\u3002\u8BF7\u5141\u8BB8\u5F39\u7A97\uFF0C\u518D\u8FD4\u56DE\u95EE\u9898\u8FDE\u63A5\u3002";
+      return;
+    }
+    function receive2(event) {
+      if (event.origin !== companion || event.source !== popup || event.data?.channel !== channel) return;
+      if (event.data.type === "ready") popup.postMessage({ type: "question", channel, question }, companion);
+      if (event.data.type === "received") {
+        disconnect();
+        screen("\u95EE\u9898\u5DF2\u9001\u5230\u672C\u673A", "\u5728\u672C\u673A\u52A9\u624B\u6807\u7B7E\u9875\u9009\u62E9\u79D8\u4E66\u5E76\u5F00\u59CB\u8BA8\u8BBA\u3002", true);
+        action("\u56DE\u5230\u672C\u673A\u8BA8\u8BBA", () => popup.focus());
+        action("\u95EE\u53E6\u4E00\u4E2A\u95EE\u9898", () => {
+          questionDraft = "";
+          ask();
+        });
+      }
+    }
+    window.addEventListener("message", receive2);
+    disconnect = () => {
+      window.removeEventListener("message", receive2);
+      disconnect = () => {
+      };
+    };
+  });
+}
+window.addEventListener("popstate", route);
+recordVisit("opened");
+route();
 /*! Bundled license information:
 
 @capacitor/core/dist/index.js:
