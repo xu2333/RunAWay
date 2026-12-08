@@ -1,5 +1,7 @@
 # Ask around, local prototype
 
+For visitor questions and peer responses, see the [desktop companion](companion/README.md). The original fixed-case comparison below is preserved for replay.
+
 Run `python3 apps/council/serve.py`, then open `http://127.0.0.1:8774/`. The default rehearsal runs the full comparison with four scripted replies. Read the two anonymous conclusions, then reveal each method and both advisers' full texts. The rehearsal is synthetic, with zero subscription or API calls.
 
 For this first comparison the model roles and fictional question are fixed. Two fresh Sol sessions see the same question, card and secretary instruction. Opus and Neon each see the question and an identical independent adviser instruction in fresh sessions. The synthesis session also receives the two complete adviser replies in JSON, in Opus/Neon order, without provider labels. It never sees the direct secretary reply. No adviser receives the card, the other opinions or the grading rubric. All four original outputs are kept locally, including any answer longer than the requested three sentences.

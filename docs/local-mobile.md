@@ -124,7 +124,7 @@ One extraction and one fresh-project answer consumed 20,309 reported input token
 
 ## Publish the phone preview
 
-Build in `apps/mobile` with the locked dependencies and `npm run build`. The desktop/phone website is built into `site-dist/`; Capacitor continues to use `dist/`. Publish only `site-dist/index.html`, `site-dist/app.js`, `site-dist/style.css` and `site-dist/icon.svg` to the root of the `gh-pages` branch, keeping the existing `.nojekyll` and `CNAME` (zichengxu.com) files in place. Serve it over HTTPS. Check each public asset against the build before linking a new version.
+Build in `apps/mobile` with the locked dependencies and `npm run build`. The desktop/phone website is built into `site-dist/`; Capacitor continues to use `dist/`. Publish only `site-dist/index.html`, `site-dist/app.js`, `site-dist/style.css`, `site-dist/icon.svg` and the downloadable `site-dist/runaway-debate.pyz` to the root of the `gh-pages` branch, keeping the existing `.nojekyll` and `CNAME` (zichengxu.com) files in place. Serve it over HTTPS. Check each public asset against the build before linking a new version.
 
 The [designated-value comparison](../benchmarks/designated-value-v1/README.md) follows the naming loss through extraction, export and two fresh sessions per card. The Thanksgiving launch scope is the article and phone web preview. Native Android acceptance awaits the existing release signing key.
 
