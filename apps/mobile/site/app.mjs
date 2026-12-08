@@ -248,6 +248,45 @@ function inspect(){
     if(session.answer)action('保存私有档案',async()=>{await session.bundle();await saveFile('runaway.private.json',JSON.stringify(session.archive(),null,2),'application/json');status.textContent='已请求保存私有档案。';});
   });
 }
-window.addEventListener('popstate',source);
+const companion='http://127.0.0.1:8784';
+let questionDraft='',disconnect=()=>{};
+function route(){
+  disconnect();
+  if(location.hash==='#ask')return ask();
+  if(location.hash==='#card')return source();
+  screen('你想做什么？','用平时的 AI 聊天工具，把对话做成短卡，或一起讨论一个问题。',true);
+  action('从对话做短卡',()=>{location.hash='card';});
+  action('问一圈',()=>{location.hash='ask';});
+}
+function ask(){
+  screen('想问三家什么？','ChatGPT、Claude 和 Gemini 先各答一次，再读彼此的答案。最后由你选的秘书用三句话收口。请在已登录三个客户端的电脑上使用。',true);
+  const field=textarea('输入你的问题',questionDraft);
+  field.oninput=()=>{questionDraft=field.value;};
+  action('连接本机',()=>{
+    const question=field.value.trim();
+    if(!question || Array.from(question).length>4000)throw Error('请填写 1 至 4000 字的问题。');
+    const channel=crypto.randomUUID().replaceAll('-','');
+    const popup=window.open(companion+'/#'+channel,'_blank');
+    screen('连接本机助手','若新标签显示无法连接，请回到这里，按下面两步启动助手。',true);
+    append('p',content,'首次使用：下载助手，打开终端运行下面的命令（若保存到了别处，请替换路径）。已启动过的助手只需保持终端开着。');
+    code('python3 ~/Downloads/runaway-debate.pyz');
+    append('p',content,'需要 macOS 或 Linux、Python 3.9+、Git，以及已安装并登录的 codex、claude、agy 命令。');
+    const dl=append('a',actions,'下载本机助手');dl.href='./runaway-debate.pyz';dl.download='runaway-debate.pyz';
+    action('已启动，返回问题',()=>{disconnect();ask();});
+    if(!popup){status.textContent='浏览器拦住了新标签。请允许弹窗，再返回问题连接。';return;}
+    function receive(event){
+      if(event.origin!==companion || event.source!==popup || event.data?.channel!==channel)return;
+      if(event.data.type==='ready')popup.postMessage({type:'question',channel,question},companion);
+      if(event.data.type==='received'){
+        disconnect();screen('问题已送到本机','在本机助手标签页选择秘书并开始讨论。',true);
+        action('回到本机讨论',()=>popup.focus());
+        action('问另一个问题',()=>{questionDraft='';ask();});
+      }
+    }
+    window.addEventListener('message',receive);
+    disconnect=()=>{window.removeEventListener('message',receive);disconnect=()=>{};};
+  });
+}
+window.addEventListener('popstate',route);
 recordVisit('opened');
-source();
+route();

@@ -8,6 +8,8 @@ Paste a conversation, send the extraction request in your usual ChatGPT or Claud
 
 Experimental: **real-person fidelity is unverified**. A prompt is a revisable hypothesis about your preferences, not an identity or permission to act.
 
+**[问一圈 · Ask three models](https://zichengxu.com/#ask)**　输入自己的问题，在本机助手里选择秘书。三家独立作答、互读初答并回应，再由秘书用三句话总结。首次使用需启动本机助手，并登录 Codex、Claude Code 和 Antigravity CLI。[安装与用量](apps/council/companion/README.md)
+
 ## Run the web app locally (Node.js 22+)
 
 ```sh

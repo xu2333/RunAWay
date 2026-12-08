@@ -35,7 +35,7 @@ test('local funnel distinguishes departure, first-pass success and return after 
   });
   for (const pathway of ['landing','typing','left-with-request','first-pass','repaired']) {
     const page=await ctx.newPage();
-    await page.goto(base);
+    await page.goto(base+'/#card');
     // Exercise the real popup-blocked fallback without opening an external chat.
     await page.evaluate(()=>{window.open=()=>null;});
     if (pathway!=='landing') await page.getByRole('textbox').fill(fixture.dialogue);

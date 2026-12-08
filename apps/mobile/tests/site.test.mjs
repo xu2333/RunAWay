@@ -19,6 +19,8 @@ async function visit(t){
   const ctx=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
   const page=await ctx.newPage();
   await page.goto('http://127.0.0.1:'+server.address().port);
+  await check(page,'你想做什么？');
+  await page.getByRole('button',{name:'从对话做短卡'}).click();
   return {page,ctx};
 }
 async function check(page,title){
