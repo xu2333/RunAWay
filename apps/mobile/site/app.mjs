@@ -254,9 +254,26 @@ function route(){
   disconnect();
   if(location.hash==='#ask')return ask();
   if(location.hash==='#card')return source();
+  if(RUNAWAY_MUSIC_PREVIEW && location.hash==='#more'){
+    screen('音乐与问一圈','',true);
+    action('试听配套音乐',()=>{location.hash='music';});
+    action('问一圈',()=>{location.hash='ask';});
+    return;
+  }
+  if(RUNAWAY_MUSIC_PREVIEW && location.hash==='#music'){
+    screen('配套音乐','本地试听样例，正式曲目待定。',true);
+    const player=append('audio',content);
+    player.controls=true;
+    player.preload='none';
+    player.src='./sample.wav';
+    player.setAttribute('aria-label','试听配套音乐样例');
+    action('从对话做短卡',()=>{location.hash='card';});
+    return;
+  }
   screen('你想做什么？','用平时的 AI 聊天工具，把对话做成短卡，或一起讨论一个问题。',true);
   action('从对话做短卡',()=>{location.hash='card';});
-  action('问一圈',()=>{location.hash='ask';});
+  if(RUNAWAY_MUSIC_PREVIEW)action('听音乐 · 问一圈',()=>{location.hash='more';});
+  else action('问一圈',()=>{location.hash='ask';});
 }
 function ask(){
   screen('想问三家什么？','ChatGPT、Claude 和 Gemini 先各答一次，再读彼此的答案。最后由你选的秘书用三句话收口。请在已登录三个客户端的电脑上使用。',true);

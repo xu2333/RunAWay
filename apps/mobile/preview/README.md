@@ -28,3 +28,7 @@ From `apps/mobile`, run `node build.mjs --local-funnel` and `python3 -m http.ser
 One visit is one page load. It survives switching to a chat window; reloading starts a new visit. Only the loopback preview records a random per-load key, start time and a small set of fixed milestones in the browser. Repeated actions count once per visit. Visits older than seven days are cleared on the next load or report. The report shows conversion from each previous step and how many visits have yet to reach the next one. Restoring a saved card without preparing a request is counted separately. A copied request does not establish that it was sent to a model, and requesting a ZIP does not establish installation.
 
 The browser regression replays five fictional visits. One leaves at the landing screen, one enters text, one takes the request and leaves, one makes a valid card and copies it, and one fixes an invalid reply and downloads a bundle. Expected stage totals are 5 → 4 → 3 → 3 → 3 → 2 → 2 → 2. These are test fixtures. Public visitor behavior remains unmeasured.
+
+### Local music entry
+
+From `apps/mobile`, run `npm ci` and `node build.mjs --local-music /path/to/sample.wav` with a local WAV. Serve the separate output with `python3 -m http.server 18877 --bind 127.0.0.1 --directory music-dist`. Open the root, choose **听音乐 · 问一圈**, then **试听配套音乐**, and start the player. The short-card entry still opens directly from the home screen. The WAV is copied only into the ignored preview output. Use `npm run build` for the usual site with the original two home actions.
