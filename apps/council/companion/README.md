@@ -3,9 +3,11 @@
 Open [问一圈](https://zichengxu.com/ask.html) on your own Mac or Linux computer. The original [#ask](https://zichengxu.com/#ask) link still works.
 
 1. Install Git, Python 3.9+ and current versions of [Codex](https://developers.openai.com/codex/auth/), [Claude Code](https://code.claude.com/docs/en/authentication) and [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli). The commands are `codex`, `claude` and `agy`. If needed, set `RUNAWAY_AGY` to the absolute path of the executable.
-2. Click **下载助手并复制命令**. Save to Downloads, paste the displayed command in Terminal and press Return. Keep Terminal open. If copying is blocked, select the text manually. After pairing, the browser remembers only the generated filename suffix for the next launch. If the connector is already running, skip the download. If you used an earlier version, stop it with Ctrl+C and replace the download.
+2. On a Mac, click **下载 Mac 快捷指令**, open the file in Chrome downloads and review it before adding it under the name RunAWay. Return to Chrome and click **启动 RunAWay**. Confirm the system prompt and return to the tab. Shortcuts needs permission to [run scripts](https://support.apple.com/guide/shortcuts-mac/advanced-shortcuts-settings-apdfeb05586f/mac). The website cannot grant this permission or install clients. Only use a shortcut you trust. A shortcut session ends after the last disconnect or five minutes without a first pairing. You can also stop it in the menu bar.
+
+   On Linux or for manual setup on Mac (**已有助手或其他方式 → 手动启动助手**), click **下载助手并复制命令**. Save to Downloads, paste the displayed command in Terminal and press Return. Keep Terminal open. If copying is blocked, select the text manually. After pairing, the browser remembers only the generated filename suffix for the next launch. If the connector is already running, skip the download. If you used an earlier version, stop it with Ctrl+C and replace the download.
 3. Click **连接这台电脑**. In the local confirmation tab choose your secretary. Verify your plans, turn off metered usage and automatic top-ups and then allow the connection. Allow local network access in Chrome if prompted. The page shows the next account that needs attention. Complete sign-in in the provider's own browser flow. If the browser does not open, run the suggested login command in another terminal and check again.
-4. Enter a question and click **问一圈**. The same page displays progress, the conclusion and both rounds. Refreshing checks the existing job. Use **管理连接** to disconnect or change the secretary by pairing again. Stop the connector with Ctrl+C.
+4. Enter a question and click **问一圈**. The same page displays progress, the conclusion and both rounds. Refreshing checks the existing job. Use **管理连接** to disconnect or change the secretary by pairing again. In manual mode stop the connector with Ctrl+C.
 
 ## What leaves the computer
 
@@ -24,3 +26,14 @@ Run `python3 -B -m unittest discover -s apps/council`. From `apps/mobile`, run `
 One visitor run from the official site reused the [film question that previously split two advisers](../cases/competing-grounds/README.md). Each client independently chose the winner of the branch vote (2–1), although the other film won the individual tally (13–11). Each received the three complete first answers before responding. Booking changes: **0/3**. Codex recognized Claude's interpretation of the promises, which was already present in its own answer. Claude made its disclosure plan more specific by taking up Gemini's suggestion to publish both tallies. Gemini gave less weight to its own governance arguments after comparing the other two replies. No new reason displaced the initial booking rule.
 
 The Codex secretary received all six contributions. Its three displayed sentences (9, 73 and 80 characters, including spaces and punctuation) named the film and both vote outcomes. The cost to readers who expected an individual majority was left implicit. The final sentence identified an explicit promise to count total reader votes as grounds for reconsideration, without stating it would then book the other film. The format passed; the last two sentences were lengthy. Seven subscription calls completed without retry or extra spend. This unanimous case measures responses to others' reasoning, not the effect of a dissenting vote. Raw answers and individual assessments remain local.
+
+## Mac release check
+
+The signed file contains one [reviewable action](mac/launch.sh). It downloads a fixed HTTPS URL with a pinned SHA-256, runs the matching connector in the foreground and removes the temporary file on exit. It accepts no URL arguments or question text. Changing the connector or launcher requires signing the reviewed workflow again on macOS.
+
+```sh
+python3 build.py /tmp/runaway-debate.pyz
+python3 mac/shortcut.py /tmp/runaway-debate.pyz --sign
+```
+
+Run these from this directory, then rebuild the website. All platforms compare the launcher, connector and signed archive with the release manifest. Apple verifies the signature at import. Browser tests intercept the OS launch link and run the connector separately with fixture clients. They cannot confirm native import, system permissions or provider quota.
