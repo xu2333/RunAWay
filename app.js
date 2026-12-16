@@ -15,6 +15,7 @@ var base = "http://127.0.0.1:8784";
 var names = { codex: "ChatGPT", claude: "Claude", antigravity: "Gemini" };
 var labels = { ready: "\u5DF2\u767B\u5F55", signedOut: "\u5F85\u767B\u5F55", unknown: "\u65E0\u6CD5\u6838\u5B9E", unsupported: "\u8BF7\u68C0\u67E5\u8BA1\u8D39\u65B9\u5F0F", missing: "\u672A\u5B89\u88C5" };
 var installs = { codex: "https://developers.openai.com/codex/cli/", claude: "https://code.claude.com/docs/en/quickstart", antigravity: "https://antigravity.google/docs/install/?tab=cli" };
+var clients = { codex: "Codex CLI", claude: "Claude Code", antigravity: "Antigravity CLI" };
 var commands = { codex: "codex login", claude: "claude auth login --claudeai", antigravity: "agy login" };
 var id = "runaway.pair.v2";
 var valid = (t) => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
@@ -56,18 +57,57 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u91CD\u65B0\u68C0\u67E5", open);
     action2("\u67E5\u770B\u8FDE\u63A5\u6B65\u9AA4", setup);
   }
+  const fileKey = "runaway.connector.download";
   function setup() {
-    show("\u8FDE\u63A5\u4E09\u4E2A\u8D26\u53F7", "\u9996\u6B21\u4F7F\u7528\u8BF7\u5728\u8FD9\u53F0\u7535\u8111\u4E0A\u542F\u52A8\u672C\u673A\u52A9\u624B\u3002\u5DF2\u7ECF\u542F\u52A8\u8FC7\uFF0C\u76F4\u63A5\u8FDE\u63A5\u5373\u53EF\u3002");
-    providers({ codex: "pending", claude: "pending", antigravity: "pending" });
-    append2("p", content2, "\u4E0B\u8F7D\u540E\uFF0C\u5728\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u4E00\u884C\uFF0C\u4FDD\u6301\u7EC8\u7AEF\u6253\u5F00\u3002");
-    append2("pre", content2, "python3 ~/Downloads/runaway-debate.pyz");
-    action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", pair);
-    const dl = append2("a", actions2, "\u4E0B\u8F7D\u672C\u673A\u52A9\u624B");
-    dl.href = "./runaway-debate.pyz";
-    dl.download = "runaway-debate.pyz";
-    append2("p", notes, "\u9002\u7528\u4E8E Mac \u6216 Linux\uFF0C\u9700\u8981 Python 3.9+ \u548C Git\u3002\u4E09\u5BB6\u901A\u8FC7\u5404\u81EA\u5B98\u65B9\u5BA2\u6237\u7AEF\u767B\u5F55\uFF0C\u5B98\u7F51\u4E0D\u63A5\u6536\u5BC6\u7801\u3001\u9A8C\u8BC1\u7801\u6216 API key\u3002");
+    let saved;
+    try {
+      saved = localStorage.getItem(fileKey);
+    } catch {
+    }
+    if (/^[a-f0-9]{8}$/.test(saved ?? "")) return start(saved);
+    welcome();
   }
-  function pair() {
+  function welcome() {
+    const g = show("\u8FDE\u63A5\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605", "\u8BA9 ChatGPT\u3001Claude \u548C Gemini \u4E00\u8D77\u56DE\u7B54\u3002\u7528\u91CF\u8BA1\u5165\u4F60\u7684\u8D26\u53F7\uFF0C\u65E0\u9700\u586B\u5199\u5BC6\u94A5\u3002");
+    const suffix = crypto.randomUUID().slice(0, 8);
+    append2("p", content2, "\u9996\u6B21\u4F7F\u7528\uFF0C\u628A\u52A9\u624B\u4FDD\u5B58\u5230\u300C\u4E0B\u8F7D\u300D\u6587\u4EF6\u5939\u3002\u6309\u94AE\u4F1A\u540C\u65F6\u590D\u5236\u8FD9\u884C\u542F\u52A8\u547D\u4EE4\u3002");
+    append2("pre", content2, command(suffix)).className = "launch";
+    const dl = append2("a", actions2, "\u4E0B\u8F7D\u52A9\u624B\u5E76\u590D\u5236\u547D\u4EE4");
+    dl.href = "./runaway-debate.pyz";
+    dl.download = filename(suffix);
+    dl.onclick = async () => {
+      let copied = false;
+      try {
+        copied = await Promise.race([
+          navigator.clipboard.writeText(command(suffix)).then(() => true),
+          new Promise((resolve) => setTimeout(() => resolve(false), 1800))
+        ]);
+      } catch {
+      }
+      if (g === generation) start(suffix, copied);
+    };
+    action2("\u52A9\u624B\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", pair);
+    append2("p", notes, "\u9700\u8981 Mac \u6216 Linux\u3001Python 3.9+ \u548C Git\u3002\u8FDE\u63A5\u540E\u4F1A\u9010\u4E2A\u68C0\u67E5\u5B98\u65B9\u5BA2\u6237\u7AEF\uFF0C\u7F3A\u54EA\u4E2A\u5C31\u5F15\u5BFC\u4F60\u5B89\u88C5\u6216\u767B\u5F55\u3002");
+  }
+  function filename(suffix) {
+    return "runaway-debate-" + suffix + ".pyz";
+  }
+  function command(suffix) {
+    return "python3 -I ~/Downloads/" + filename(suffix);
+  }
+  function start(suffix, copied) {
+    const mac = /Mac/.test(navigator.platform);
+    show("\u542F\u52A8\u672C\u673A\u52A9\u624B", copied === true ? "\u547D\u4EE4\u5DF2\u590D\u5236\u3002\u4E0B\u8F7D\u5B8C\u6210\u540E\uFF0C\u6309\u4E0B\u9762\u4E24\u6B65\u64CD\u4F5C\u3002" : copied === false ? "\u8BF7\u624B\u52A8\u590D\u5236\u4E0B\u65B9\u6574\u884C\uFF0C\u518D\u6309\u4E0B\u9762\u4E24\u6B65\u64CD\u4F5C\u3002" : "\u52A9\u624B\u8FD8\u5728\u8FD0\u884C\uFF1F\u76F4\u63A5\u8FDE\u63A5\u5373\u53EF\u3002\u82E5\u5DF2\u5173\u95ED\uFF0C\u8BF7\u5728\u7EC8\u7AEF\u91CD\u65B0\u8FD0\u884C\u4E0B\u9762\u4E00\u884C\u3002");
+    append2("pre", content2, command(suffix)).className = "launch";
+    const steps = append2("ol", content2);
+    steps.className = "launchSteps";
+    append2("li", steps, mac ? "\u6309 \u2318 \u7A7A\u683C\uFF0C\u641C\u7D22\u300C\u7EC8\u7AEF\u300D\u5E76\u6253\u5F00\u3002\u6309 \u2318 V \u7C98\u8D34\u547D\u4EE4\uFF0C\u518D\u6309\u56DE\u8F66\u3002" : "\u6253\u5F00\u7EC8\u7AEF\uFF0C\u7C98\u8D34\u4E0A\u65B9\u547D\u4EE4\u5E76\u6309\u56DE\u8F66\u3002");
+    append2("li", steps, "\u770B\u5230\u300C\u5DF2\u5C31\u7EEA\u300D\u540E\u4FDD\u6301\u7EC8\u7AEF\u6253\u5F00\uFF0C\u56DE\u5230\u6B64\u9875\u8FDE\u63A5\u3002");
+    action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair(suffix));
+    action2("\u91CD\u65B0\u4E0B\u8F7D", welcome);
+    append2("p", notes, "\u5982\u679C\u627E\u4E0D\u5230\u6587\u4EF6\uFF0C\u5728\u7EC8\u7AEF\u8F93\u5165 python3 -I \u548C\u4E00\u4E2A\u7A7A\u683C\uFF0C\u628A\u4E0B\u8F7D\u7684 .pyz \u6587\u4EF6\u62D6\u8FDB\u53BB\uFF0C\u518D\u6309\u56DE\u8F66\u3002");
+  }
+  function pair(suffix) {
     const channel = crypto.randomUUID().replaceAll("-", "");
     const popup = window.open(base + "/#" + channel, "_blank");
     if (!popup) {
@@ -75,12 +115,16 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       return;
     }
     leave();
-    status2.textContent = "\u8BF7\u5728\u672C\u673A\u786E\u8BA4\u9875\u5141\u8BB8\u8FDE\u63A5\u3002\u82E5\u65E0\u6CD5\u6253\u5F00\uFF0C\u8BF7\u542F\u52A8\u6700\u65B0\u7248\u52A9\u624B\u540E\u91CD\u65B0\u8FDE\u63A5\u3002";
+    status2.textContent = "\u8BF7\u5728\u65B0\u7A97\u53E3\u786E\u8BA4\u4F7F\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\u3002\u5982 Chrome \u8BE2\u95EE\uFF0C\u8BF7\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002\u82E5\u65E0\u6CD5\u6253\u5F00\uFF0C\u8BF7\u5148\u542F\u52A8\u52A9\u624B\u3002";
     function receive2(e) {
       if (e.origin !== base || e.source !== popup || e.data?.channel !== channel) return;
       if (e.data.type === "ready-v2") popup.postMessage({ type: "pair", channel }, base);
       if (e.data.type === "ready") status2.textContent = "\u8BF7\u5173\u95ED\u65E7\u7248\u52A9\u624B\uFF0C\u4E0B\u8F7D\u5E76\u542F\u52A8\u65B0\u7248\u540E\u518D\u8FDE\u63A5\u3002";
       if (e.data.type === "paired" && valid(e.data.token)) {
+        if (suffix) try {
+          localStorage.setItem(fileKey, suffix);
+        } catch {
+        }
         sessionStorage.setItem(id, e.data.token);
         open();
       }
@@ -154,8 +198,8 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         }
         const name = names[key], state = states[key];
         if (state === "missing") {
-          status2.textContent = "\u8BF7\u5148\u5B89\u88C5 " + name + " \u7684\u5B98\u65B9\u5BA2\u6237\u7AEF\u3002\u5B89\u88C5\u540E\u8BF7\u91CD\u65B0\u542F\u52A8\u672C\u673A\u52A9\u624B\u3002";
-          const a = append2("a", actions2, "\u67E5\u770B\u5B89\u88C5\u8BF4\u660E");
+          status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key] + "\u3002\u5B89\u88C5\u540E\u91CD\u542F\u52A9\u624B\uFF0C\u518D\u56DE\u6765\u8FDE\u63A5\u3002";
+          const a = append2("a", actions2, "\u5B89\u88C5 " + clients[key]);
           a.href = installs[key];
           a.target = "_blank";
           a.rel = "noopener noreferrer";
@@ -168,7 +212,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         } else {
           status2.textContent = "\u65E0\u6CD5\u786E\u8BA4 " + name + " \u4F7F\u7528\u517C\u5BB9\u7684\u8BA2\u9605\u767B\u5F55\u3002\u8BF7\u5728\u5B98\u65B9\u5BA2\u6237\u7AEF\u68C0\u67E5\u8D26\u53F7\u548C\u8BA1\u8D39\u65B9\u5F0F\u3002";
         }
-        if (failedLogin === key || state === "unknown" || state === "missing" || state === "unsupported") {
+        if (state !== "missing" && (failedLogin === key || state === "unknown" || state === "unsupported")) {
           append2("p", notes, "\u4E5F\u53EF\u4EE5\u5728\u7EC8\u7AEF\u5B8C\u6210\u5B98\u65B9\u767B\u5F55\uFF0C\u518D\u68C0\u67E5\u72B6\u6001\u3002");
           append2("pre", notes, commands[key]);
         }
