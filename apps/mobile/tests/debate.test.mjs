@@ -75,15 +75,31 @@ else:print(json.dumps(dict(status='success',response=text)))
   const ctx=await browser.newContext({acceptDownloads:true});
   const external=[];
   ctx.on('request',req=>{if(req.url().startsWith(site))external.push(req);});
+  // Keep the developer's real clipboard intact.
+  await ctx.addInitScript(()=>{
+    Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
+      if(window.denyCopy)throw Error('denied');
+      window.launchCommand=text;
+    }}});
+  });
   const page=await ctx.newPage();await page.goto(site);
   assert.ok((await page.content()).includes("connect-src 'none'"));
   await page.getByRole('button',{name:'问一圈'}).click();
   const question='测试讨论：保留周六还是周日？';
-  await page.getByRole('heading',{name:'连接三个账号'}).waitFor();
+  await page.getByRole('heading',{name:'连接你自己的订阅'}).waitFor();
+  await page.setViewportSize({width:375,height:770});
   const download=page.waitForEvent('download');
-  await page.getByRole('link',{name:'下载本机助手'}).click();
-  const zip=path.join(tmp,'debate.pyz');await (await download).saveAs(zip);
-  const proc=spawn('python3',['-u',zip],{cwd:tmp,env:{...process.env,PATH:tmp+':'+process.env.PATH,RUNAWAY_AGY:path.join(tmp,'agy'),OPENAI_API_KEY:'fixture',ANTHROPIC_API_KEY:'fixture'}});
+  await page.getByRole('link',{name:'下载助手并复制命令'}).click();
+  const file=await download, name=file.suggestedFilename();
+  assert.match(name,/^runaway-debate-[a-f0-9]{8}\.pyz$/);
+  const zip=path.join(tmp,name);await file.saveAs(zip);
+  const launch='python3 -I ~/Downloads/'+name;
+  await page.getByRole('heading',{name:'启动本机助手'}).waitFor();
+  assert.equal(await page.evaluate(()=>window.launchCommand),launch);
+  assert.equal(await page.locator('pre').textContent(),launch);
+  assert.equal(await page.locator('#actions > *').count(),2);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const proc=spawn('python3',['-u','-I',zip],{cwd:tmp,env:{...process.env,PATH:tmp+':'+process.env.PATH,RUNAWAY_AGY:path.join(tmp,'agy'),OPENAI_API_KEY:'fixture',ANTHROPIC_API_KEY:'fixture'}});
   t.after(()=>proc.kill());
   await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('companion could not start');})]);
   const post=(path,origin,token,data)=>ctx.request.post(base+path,{headers:{Origin:origin,Authorization:'Bearer '+token},data});
@@ -118,7 +134,17 @@ else:print(json.dumps(dict(status='success',response=text)))
   await page.getByRole('button',{name:'再问一个问题'}).click();
   await page.getByText('管理连接').click();
   await page.getByRole('button',{name:'断开本机'}).click();
-  await page.getByRole('heading',{name:'连接三个账号'}).waitFor();
+  await page.getByRole('heading',{name:'启动本机助手'}).waitFor();
+  assert.equal(await page.locator('pre').textContent(),launch);
+  await page.evaluate(()=>{localStorage.setItem('runaway.connector.download','invalid value');});
+  await page.reload();
+  await page.getByRole('button',{name:'助手已启动，直接连接'}).waitFor();
+  await page.evaluate(()=>{window.denyCopy=true;});
+  const denied=page.waitForEvent('download');
+  await page.getByRole('link',{name:'下载助手并复制命令'}).click();
+  const fallback=await denied;
+  await page.getByText(/手动复制下方整行/).waitFor();
+  assert.equal(await page.locator('pre').textContent(),'python3 -I ~/Downloads/'+fallback.suggestedFilename());
   assert.equal((await post('/v2/status',site,token,{})).status(),403);
   assert.deepEqual((await readFile(path.join(tmp,'calls'),'utf8')).trim().split('\n').sort(),['agy','agy','claude','claude','claude','codex','codex']);
   await page.goto(site+'/#ask');

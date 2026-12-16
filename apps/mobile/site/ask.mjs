@@ -3,6 +3,7 @@ const base='http://127.0.0.1:8784';
 const names={codex:'ChatGPT',claude:'Claude',antigravity:'Gemini'};
 const labels={ready:'已登录',signedOut:'待登录',unknown:'无法核实',unsupported:'请检查计费方式',missing:'未安装'};
 const installs={codex:'https://developers.openai.com/codex/cli/',claude:'https://code.claude.com/docs/en/quickstart',antigravity:'https://antigravity.google/docs/install/?tab=cli'};
+const clients={codex:'Codex CLI',claude:'Claude Code',antigravity:'Antigravity CLI'};
 const commands={codex:'codex login',claude:'claude auth login --claudeai',antigravity:'agy login'};
 const id='runaway.pair.v2';
 const valid=t=>typeof t==='string'&&/^[0-9a-f]{64}$/.test(t);
@@ -31,26 +32,60 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     action('重新检查',open);
     action('查看连接步骤',setup);
   }
+  // Store only the random basename suffix. Never paste arbitrary storage into a command.
+  const fileKey='runaway.connector.download';
   function setup(){
-    show('连接三个账号','首次使用请在这台电脑上启动本机助手。已经启动过，直接连接即可。');
-    providers({codex:'pending',claude:'pending',antigravity:'pending'});
-    append('p',content,'下载后，在终端运行下面一行，保持终端打开。');
-    append('pre',content,'python3 ~/Downloads/runaway-debate.pyz');
-    action('连接这台电脑',pair);
-    const dl=append('a',actions,'下载本机助手');dl.href='./runaway-debate.pyz';dl.download='runaway-debate.pyz';
-    append('p',notes,'适用于 Mac 或 Linux，需要 Python 3.9+ 和 Git。三家通过各自官方客户端登录，官网不接收密码、验证码或 API key。');
+    let saved;
+    try{saved=localStorage.getItem(fileKey);}catch{}
+    if(/^[a-f0-9]{8}$/.test(saved??''))return start(saved);
+    welcome();
   }
-  function pair(){
+  function welcome(){
+    const g=show('连接你自己的订阅','让 ChatGPT、Claude 和 Gemini 一起回答。用量计入你的账号，无需填写密钥。');
+    const suffix=crypto.randomUUID().slice(0,8);
+    append('p',content,'首次使用，把助手保存到「下载」文件夹。按钮会同时复制这行启动命令。');
+    append('pre',content,command(suffix)).className='launch';
+    const dl=append('a',actions,'下载助手并复制命令');
+    dl.href='./runaway-debate.pyz';dl.download=filename(suffix);
+    dl.onclick=async()=>{
+      // Let the browser handle the download even when clipboard access is denied.
+      let copied=false;
+      try{
+        copied=await Promise.race([navigator.clipboard.writeText(command(suffix)).then(()=>true),
+          new Promise(resolve=>setTimeout(()=>resolve(false),1800))]);
+      }catch{}
+      if(g===generation)start(suffix,copied);
+    };
+    action('助手已启动，直接连接',pair);
+    append('p',notes,'需要 Mac 或 Linux、Python 3.9+ 和 Git。连接后会逐个检查官方客户端，缺哪个就引导你安装或登录。');
+  }
+  function filename(suffix){return 'runaway-debate-'+suffix+'.pyz';}
+  function command(suffix){return 'python3 -I ~/Downloads/'+filename(suffix);}
+  function start(suffix,copied){
+    const mac=/Mac/.test(navigator.platform);
+    show('启动本机助手',copied===true?'命令已复制。下载完成后，按下面两步操作。':
+      copied===false?'请手动复制下方整行，再按下面两步操作。':
+      '助手还在运行？直接连接即可。若已关闭，请在终端重新运行下面一行。');
+    append('pre',content,command(suffix)).className='launch';
+    const steps=append('ol',content);steps.className='launchSteps';
+    append('li',steps,mac?'按 ⌘ 空格，搜索「终端」并打开。按 ⌘ V 粘贴命令，再按回车。':'打开终端，粘贴上方命令并按回车。');
+    append('li',steps,'看到「已就绪」后保持终端打开，回到此页连接。');
+    action('连接这台电脑',()=>pair(suffix));
+    action('重新下载',welcome);
+    append('p',notes,'如果找不到文件，在终端输入 python3 -I 和一个空格，把下载的 .pyz 文件拖进去，再按回车。');
+  }
+  function pair(suffix){
     const channel=crypto.randomUUID().replaceAll('-','');
     const popup=window.open(base+'/#'+channel,'_blank');
     if(!popup){status.textContent='请允许官网打开本机确认页。';return;}
     leave();
-    status.textContent='请在本机确认页允许连接。若无法打开，请启动最新版助手后重新连接。';
+    status.textContent='请在新窗口确认使用自己的订阅。如 Chrome 询问，请允许访问本地网络。若无法打开，请先启动助手。';
     function receive(e){
       if(e.origin!==base||e.source!==popup||e.data?.channel!==channel)return;
       if(e.data.type==='ready-v2')popup.postMessage({type:'pair',channel},base);
       if(e.data.type==='ready')status.textContent='请关闭旧版助手，下载并启动新版后再连接。';
       if(e.data.type==='paired'&&valid(e.data.token)){
+        if(suffix)try{localStorage.setItem(fileKey,suffix);}catch{}
         sessionStorage.setItem(id,e.data.token);open();
       }
     }
@@ -104,15 +139,15 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         }
         const name=names[key], state=states[key];
         if(state==='missing'){
-          status.textContent='请先安装 '+name+' 的官方客户端。安装后请重新启动本机助手。';
-          const a=append('a',actions,'查看安装说明');a.href=installs[key];a.target='_blank';a.rel='noopener noreferrer';
+          status.textContent='要连接 '+name+'，请安装 '+clients[key]+'。安装后重启助手，再回来连接。';
+          const a=append('a',actions,'安装 '+clients[key]);a.href=installs[key];a.target='_blank';a.rel='noopener noreferrer';
         }else if(state==='signedOut'){
           status.textContent='下一步，在 '+name+' 的官方页面登录订阅账号。';
           action('打开 '+name+' 官方登录',async()=>{await request('login',{provider:key});if(g===generation)await accounts(seq);});
         }else{
           status.textContent='无法确认 '+name+' 使用兼容的订阅登录。请在官方客户端检查账号和计费方式。';
         }
-        if(failedLogin===key || state==='unknown'||state==='missing'||state==='unsupported'){
+        if(state!=='missing' && (failedLogin===key || state==='unknown'||state==='unsupported')){
           append('p',notes,'也可以在终端完成官方登录，再检查状态。');
           append('pre',notes,commands[key]);
         }

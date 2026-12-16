@@ -17,3 +17,8 @@ details p,.conclusion{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:420px){.providers>div{padding:.6rem .45rem}.providers strong{font-size:.9rem}.providers span{font-size:.77rem}}
 
 .manage[hidden]{display:none}
+
+.launch{font: .95rem/1.55 ui-monospace,monospace;user-select:all;letter-spacing:-.025em}
+.launchSteps{padding-left:1.35rem}
+.launchSteps li{margin:.6rem 0}
+.launchSteps li::marker{color:#287249;font-weight:700}

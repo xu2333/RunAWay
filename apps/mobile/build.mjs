@@ -14,7 +14,7 @@ const targets = preview ? [['site','funnel-dist']] : [['src','dist'],['site','si
 for (const [source,output] of targets) {
   await rm(path.join(root,output),{recursive:true,force:true});
   await mkdir(path.join(root,output),{recursive:true});
-  await build({entryPoints:[path.join(root,source,'app.mjs')],outfile:path.join(root,output,'app.js'),
+  await build({absWorkingDir:root,entryPoints:[path.join(root,source,'app.mjs')],outfile:path.join(root,output,'app.js'),
     plugins: preview ? [{
       name:'local-funnel',
       setup(builder) {
