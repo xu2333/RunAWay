@@ -11,15 +11,20 @@ export default Object.freeze({
 ` };
 
 // site/ask.mjs
-var base = "http://127.0.0.1:8784";
+var macBundle = "";
 var names = { codex: "ChatGPT", claude: "Claude", antigravity: "Gemini" };
 var labels = { ready: "\u5DF2\u767B\u5F55", signedOut: "\u5F85\u767B\u5F55", unknown: "\u65E0\u6CD5\u6838\u5B9E", unsupported: "\u8BF7\u68C0\u67E5\u8BA1\u8D39\u65B9\u5F0F", missing: "\u672A\u5B89\u88C5" };
 var installs = { codex: "https://developers.openai.com/codex/cli/", claude: "https://code.claude.com/docs/en/quickstart", antigravity: "https://antigravity.google/docs/install/?tab=cli" };
 var clients = { codex: "Codex CLI", claude: "Claude Code", antigravity: "Antigravity CLI" };
 var commands = { codex: "codex login", claude: "claude auth login --claudeai", antigravity: "agy login" };
-var id = "runaway.pair.v2";
 var valid = (t) => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
 function createAsk({ screen: screen2, append: append2, action: action2, textarea: textarea2, content: content2, actions: actions2, status: status2, notes }) {
+  let desktop, base, id;
+  function selectHelper() {
+    desktop = location.search === "?mac=1";
+    base = desktop ? "http://127.0.0.1:8785" : "http://127.0.0.1:8784";
+    id = desktop ? "runaway.desktop.pair.v2" : "runaway.pair.v2";
+  }
   let draft2 = "", generation = 0, timer, detach = () => {
   };
   function leave() {
@@ -59,8 +64,52 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   }
   const fileKey = "runaway.connector.download";
   const macKey = "runaway.mac.paired";
-  function setup() {
+  function desktopSteps() {
+    show("\u8FDE\u63A5 Mac \u52A9\u624B", "\u6253\u5F00 RunAWay\uFF0C\u7B49\u7A97\u53E3\u663E\u793A\u300C\u52A9\u624B\u5DF2\u5C31\u7EEA\u300D\u518D\u8FDE\u63A5\u3002\u9996\u6B21\u6253\u5F00\u65F6\u8BF7\u70B9\u300C\u4E0B\u8F7D\u5E76\u7EE7\u7EED\u300D\u3002");
+    append2("p", content2, "\u5728\u672C\u673A\u786E\u8BA4\u4F7F\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\uFF0C\u7136\u540E\u4F9D\u6B21\u767B\u5F55\u3002\u5DF2\u767B\u5F55\u7684\u8D26\u53F7\u4F1A\u81EA\u52A8\u8DF3\u8FC7\u3002");
+    action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair("desktop"));
+    action2("\u9047\u5230\u95EE\u9898", () => {
+      show("\u68C0\u67E5\u672C\u673A\u52A9\u624B", "\u8BF7\u4FDD\u6301 RunAWay \u7A97\u53E3\u6253\u5F00\uFF0C\u5141\u8BB8 Chrome \u8FDE\u63A5\u672C\u5730\u7F51\u7EDC\u3002\u4E0B\u8F7D\u4E2D\u65AD\u53EF\u5728\u52A9\u624B\u91CC\u70B9\u300C\u91CD\u8BD5\u300D\u3002");
+      action2("\u8FD4\u56DE\u8FDE\u63A5", desktopSteps);
+      action2("\u5176\u4ED6\u65B9\u5F0F", () => location.assign("./ask.html?manual=1"));
+    });
+    append2("p", notes, "\u8BF7\u5728\u4E09\u5BB6\u5B98\u65B9\u9875\u9762\u5B8C\u6210\u767B\u5F55\u3002\u5B98\u7F51\u4E0D\u63A5\u6536\u5BC6\u7801\u3001\u9A8C\u8BC1\u7801\u6216 API key\u3002");
+  }
+  function downloadDesktop() {
+    show("\u8BA9\u4E09\u4E2A AI \u4E00\u8D77\u56DE\u7B54", "\u4E0B\u8F7D\u4E00\u6B21 Mac \u52A9\u624B\u3002\u7528\u4F60\u81EA\u5DF1\u7684 ChatGPT\u3001Claude \u548C Gemini \u8BA2\u9605\uFF0C\u65E0\u9700 API key\u3002");
+    const list = append2("ol", content2);
+    list.className = "launchSteps";
+    append2("li", list, "\u6253\u5F00\u4E0B\u8F7D\u7684\u538B\u7F29\u5305\uFF0C\u628A RunAWay \u62D6\u5230\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u5E76\u6253\u5F00\u3002");
+    append2("li", list, "\u70B9\u300C\u4E0B\u8F7D\u5E76\u7EE7\u7EED\u300D\u3002\u52A9\u624B\u4F1A\u81EA\u52A8\u51C6\u5907\u4E09\u5BB6\u5B98\u65B9\u5BA2\u6237\u7AEF\u3002");
+    const g = generation;
+    const link2 = append2("a", actions2, "\u4E0B\u8F7D Mac \u52A9\u624B");
+    link2.href = "./" + macBundle;
+    link2.download = macBundle;
+    link2.onclick = () => setTimeout(() => {
+      if (g !== generation) return;
+      history.replaceState(null, "", "./ask.html?mac=1");
+      selectHelper();
+      desktopSteps();
+    }, 0);
+    action2("\u5DF2\u7ECF\u5B89\u88C5", () => location.assign("./ask.html?mac=1"));
+    append2("p", notes, "\u9002\u7528\u4E8E Apple \u82AF\u7247 Mac\uFF0C\u8BF7\u7559\u51FA 1.5 GB \u7A7A\u95F4\u3002\u65E0\u9700\u7EC8\u7AEF\u6216\u5FEB\u6377\u6307\u4EE4\u3002");
+  }
+  async function architecture() {
+    try {
+      return (await navigator.userAgentData?.getHighEntropyValues(["architecture"]))?.architecture;
+    } catch {
+      return void 0;
+    }
+  }
+  async function setup() {
+    if (desktop) return desktopSteps();
+    try {
+      if (!location.search && localStorage.getItem("runaway.desktop.paired") === "1")
+        return location.replace("./ask.html?mac=1");
+    } catch {
+    }
     if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return manual();
+    if (macBundle && location.search !== "?manual=1" && await architecture() === "arm") return downloadDesktop();
     let paired = false;
     try {
       paired = localStorage.getItem(macKey) === "1";
@@ -94,7 +143,21 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u5DF2\u6709\u52A9\u624B\u6216\u5176\u4ED6\u65B9\u5F0F", optionsMac);
     append2("p", notes, "\u82E5\u7CFB\u7EDF\u63D0\u793A\u811A\u672C\u5DF2\u505C\u7528\uFF0C\u53EF\u5728\u300C\u5FEB\u6377\u6307\u4EE4 \u2192 \u8BBE\u7F6E \u2192 \u9AD8\u7EA7\u300D\u67E5\u770B\u6743\u9650\u3002\u8BE5\u6743\u9650\u5F71\u54CD\u6240\u6709\u5FEB\u6377\u6307\u4EE4\u3002\u4E5F\u53EF\u4FDD\u7559\u8BBE\u7F6E\uFF0C\u9009\u62E9\u5176\u4ED6\u65B9\u5F0F\u3002");
   }
-  function optionsMac() {
+  async function optionsMac() {
+    const g = show("\u6B63\u5728\u67E5\u627E\u52A9\u624B", "\u53EA\u68C0\u67E5\u672C\u673A\u52A9\u624B\u662F\u5426\u5DF2\u6253\u5F00\u3002");
+    try {
+      const r = await fetch("http://127.0.0.1:8785/v2/ready", {
+        method: "POST",
+        redirect: "error",
+        credentials: "omit",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        signal: AbortSignal.timeout(2200)
+      });
+      if (r.ok && (await r.json()).ready === true && g === generation) return location.assign("./ask.html?mac=1");
+    } catch {
+    }
+    if (g !== generation) return;
     show("\u9009\u62E9\u8FDE\u63A5\u65B9\u5F0F", "\u5982\u679C\u672C\u673A\u52A9\u624B\u5DF2\u7ECF\u8FD0\u884C\uFF0C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u82E5\u4FDD\u7559\u811A\u672C\u505C\u7528\u8BBE\u7F6E\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u542F\u52A8\u3002");
     action2("\u52A9\u624B\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => pair());
     action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", manual);
@@ -198,8 +261,10 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       if (e.data.type === "ready") status2.textContent = "\u8BF7\u5173\u95ED\u65E7\u7248\u52A9\u624B\uFF0C\u4E0B\u8F7D\u5E76\u542F\u52A8\u65B0\u7248\u540E\u518D\u8FDE\u63A5\u3002";
       if (e.data.type === "paired" && valid(e.data.token)) {
         try {
+          if (suffix === "desktop") localStorage.setItem("runaway.desktop.paired", "1");
+          else localStorage.removeItem("runaway.desktop.paired");
           if (suffix === "mac") localStorage.setItem(macKey, "1");
-          else if (suffix) localStorage.setItem(fileKey, suffix);
+          else if (suffix && suffix !== "desktop") localStorage.setItem(fileKey, suffix);
         } catch {
         }
         sessionStorage.setItem(id, e.data.token);
@@ -220,6 +285,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
   }
   async function open() {
+    selectHelper();
     if (window.top !== window.self || location.origin !== "https://zichengxu.com") {
       show("\u8BF7\u6253\u5F00\u5B98\u7F51", "\u672C\u673A\u8BA2\u9605\u53EA\u5411\u5B98\u7F51\u7684\u72EC\u7ACB\u6807\u7B7E\u9875\u5F00\u653E\u3002");
       const link2 = append2("a", actions2, "\u5728\u5B98\u7F51\u95EE\u4E00\u5708");
@@ -251,6 +317,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         actions2.replaceChildren();
         notes.replaceChildren();
         providers(states);
+        document.getElementById("hint").textContent = "\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\u767B\u5F55\uFF0C\u65E0\u9700 API key\u3002";
         if (login) {
           status2.textContent = "\u8BF7\u5728 " + names[login] + " \u7684\u5B98\u65B9\u7A97\u53E3\u5B8C\u6210\u767B\u5F55\u3002\u5B8C\u6210\u540E\u4F1A\u81EA\u52A8\u68C0\u67E5\u3002";
           action2("\u68C0\u67E5\u767B\u5F55", () => accounts(seq));
@@ -273,7 +340,9 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
           return;
         }
         const name = names[key], state = states[key];
-        if (state === "missing") {
+        if (desktop && state === "missing") {
+          status2.textContent = "\u8BF7\u91CD\u65B0\u6253\u5F00 Mac \u52A9\u624B\uFF0C\u8BA9\u5B83\u68C0\u67E5\u5E76\u4FEE\u590D\u5BA2\u6237\u7AEF\u3002";
+        } else if (state === "missing") {
           status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key] + "\u3002\u5B89\u88C5\u540E\u8FD4\u56DE\u6B64\u5904\u91CD\u65B0\u68C0\u67E5\u3002";
           const a = append2("a", actions2, "\u5B89\u88C5 " + clients[key]);
           a.href = installs[key];
@@ -289,8 +358,11 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
           status2.textContent = "\u65E0\u6CD5\u786E\u8BA4 " + name + " \u4F7F\u7528\u517C\u5BB9\u7684\u8BA2\u9605\u767B\u5F55\u3002\u8BF7\u5728\u5B98\u65B9\u5BA2\u6237\u7AEF\u68C0\u67E5\u8D26\u53F7\u548C\u8BA1\u8D39\u65B9\u5F0F\u3002";
         }
         if (state !== "missing" && (failedLogin === key || state === "unknown" || state === "unsupported")) {
-          append2("p", notes, "\u4E5F\u53EF\u4EE5\u5728\u7EC8\u7AEF\u5B8C\u6210\u5B98\u65B9\u767B\u5F55\uFF0C\u518D\u68C0\u67E5\u72B6\u6001\u3002");
-          append2("pre", notes, commands[key]);
+          if (desktop) append2("p", notes, "\u8BF7\u786E\u8BA4\u6240\u9009\u8D26\u53F7\u53EF\u7528\uFF0C\u5B8C\u6210\u5B98\u65B9\u6D4F\u89C8\u5668\u6388\u6743\u540E\u70B9\u300C\u91CD\u65B0\u68C0\u67E5\u300D\u3002");
+          else {
+            append2("p", notes, "\u4E5F\u53EF\u4EE5\u5728\u7EC8\u7AEF\u5B8C\u6210\u5B98\u65B9\u767B\u5F55\uFF0C\u518D\u68C0\u67E5\u72B6\u6001\u3002");
+            append2("pre", notes, commands[key]);
+          }
         }
         action2("\u91CD\u65B0\u68C0\u67E5", () => accounts(seq));
       };
@@ -372,7 +444,7 @@ function validateManual(manual, claims) {
   const seen = /* @__PURE__ */ new Set(), ids = new Set(claims.map((c) => c.id));
   for (const item of manual.items) {
     if (!exact(item, ["kind", "text", "claim_ids"]) || !Object.hasOwn(MANUAL_LABELS, item.kind) || seen.has(item.kind) || typeof item.text !== "string" || !item.text.trim() || len(item.text) > 120 || /[\x00-\x1f]/.test(item.text)) throw Error("\u8BF4\u660E\u4E66\u6761\u76EE\u7C7B\u578B\u91CD\u590D\u3001\u6587\u6848\u4E3A\u7A7A\u6216\u8D85\u8FC7 120 \u5B57\u3002");
-    if (!Array.isArray(item.claim_ids) || !item.claim_ids.length || new Set(item.claim_ids).size !== item.claim_ids.length || item.claim_ids.some((id2) => !ids.has(id2))) throw Error("\u6BCF\u6761\u8BF4\u660E\u4E66\u90FD\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u6CA1\u6709\u8BC1\u636E\u5C31\u7701\u7565\u8BE5\u9879\u3002");
+    if (!Array.isArray(item.claim_ids) || !item.claim_ids.length || new Set(item.claim_ids).size !== item.claim_ids.length || item.claim_ids.some((id) => !ids.has(id))) throw Error("\u6BCF\u6761\u8BF4\u660E\u4E66\u90FD\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u6CA1\u6709\u8BC1\u636E\u5C31\u7701\u7565\u8BE5\u9879\u3002");
     seen.add(item.kind);
   }
   if (!manual.items.length && manual.headline !== "\u6750\u6599\u8FD8\u4E0D\u8DB3\u4EE5\u5199\u4F7F\u7528\u8BF4\u660E") throw Error("\u6CA1\u6709\u4F9D\u636E\u65F6\uFF0C\u8BF7\u660E\u786E\u6807\u8BB0\u6750\u6599\u4E0D\u8DB3\u3002");
@@ -520,15 +592,15 @@ function validateAnswer(answer, sources, budget2) {
     }
     if (!supported) throw Error("\u6BCF\u4E2A\u5224\u65AD\u90FD\u9700\u8981\u81F3\u5C11\u4E00\u6761\u6765\u81EA\u7528\u6237\u7684\u652F\u6301\u5F15\u6587\u3002");
   }
-  for (const c of answer.claims) if (new Set(c.related_claim_ids).size !== c.related_claim_ids.length || c.related_claim_ids.some((id2) => id2 === c.id || !ids.has(id2))) throw Error("\u5173\u8054\u5224\u65AD id \u65E0\u6548\u3002");
-  if (answer.covered_claim_ids.length !== ids.size || new Set(answer.covered_claim_ids).size !== ids.size || answer.covered_claim_ids.some((id2) => !ids.has(id2))) throw Error("\u7D27\u51D1\u7248\u5FC5\u987B\u58F0\u660E\u8986\u76D6\u6240\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u9759\u9ED8\u7701\u7565\u3002\u8986\u76D6\u58F0\u660E\u4ECD\u9700\u8981\u4F60\u6838\u5BF9\u3002");
+  for (const c of answer.claims) if (new Set(c.related_claim_ids).size !== c.related_claim_ids.length || c.related_claim_ids.some((id) => id === c.id || !ids.has(id))) throw Error("\u5173\u8054\u5224\u65AD id \u65E0\u6548\u3002");
+  if (answer.covered_claim_ids.length !== ids.size || new Set(answer.covered_claim_ids).size !== ids.size || answer.covered_claim_ids.some((id) => !ids.has(id))) throw Error("\u7D27\u51D1\u7248\u5FC5\u987B\u58F0\u660E\u8986\u76D6\u6240\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u9759\u9ED8\u7701\u7565\u3002\u8986\u76D6\u58F0\u660E\u4ECD\u9700\u8981\u4F60\u6838\u5BF9\u3002");
   if (answer.presentation !== void 0) {
     const p = answer.presentation;
     exact2(p, ["tell", "boundary", "claim_ids"], "\u5206\u4EAB\u8868\u8FBE");
     text(p.tell, "\u4E00\u773C\u8BA4\u51FA\u4F60\u7684\u505A\u6CD5", 100);
     text(p.boundary, "\u9002\u7528\u8FB9\u754C", 100);
     strings(p.claim_ids, "\u5206\u4EAB\u8868\u8FBE\u4F9D\u636E");
-    if (new Set(p.claim_ids).size !== p.claim_ids.length || p.claim_ids.some((id2) => !ids.has(id2)) || ids.size && !p.claim_ids.length) throw Error("\u5206\u4EAB\u8868\u8FBE\u9700\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u7F16\u9020\u6216\u9057\u6F0F\u4F9D\u636E id\u3002");
+    if (new Set(p.claim_ids).size !== p.claim_ids.length || p.claim_ids.some((id) => !ids.has(id)) || ids.size && !p.claim_ids.length) throw Error("\u5206\u4EAB\u8868\u8FBE\u9700\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u7F16\u9020\u6216\u9057\u6F0F\u4F9D\u636E id\u3002");
   }
   if (answer.manual !== void 0) validateManual(answer.manual, answer.claims);
   return answer;
@@ -624,8 +696,8 @@ async function sha256(text2) {
   const value = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text2));
   return [...new Uint8Array(value)].map((n) => n.toString(16).padStart(2, "0")).join("");
 }
-function getAdapter(id2) {
-  const adapter = adapters.find((value) => value.id === id2);
+function getAdapter(id) {
+  const adapter = adapters.find((value) => value.id === id);
   if (!adapter) throw Error("Unknown harness. Choose Codex, Claude Code or Antigravity.");
   return adapter;
 }
@@ -713,8 +785,8 @@ var Session = class _Session {
     }
     if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("\u4E0D\u662F\u652F\u6301\u7684\u6863\u6848\u3002");
     if (value.artifact_type === "portable_expression") {
-      const { id: id2, ...base2 } = value;
-      if (value.schema_version !== 1 || typeof id2 !== "string" || id2 !== await hash(canonical(base2))) throw Error("portable.json \u6821\u9A8C\u5931\u8D25\u3002");
+      const { id, ...base } = value;
+      if (value.schema_version !== 1 || typeof id !== "string" || id !== await hash(canonical(base))) throw Error("portable.json \u6821\u9A8C\u5931\u8D25\u3002");
       validatePrompt(value.text);
       this.reset();
       this.origin = "unknown";
@@ -1382,17 +1454,17 @@ function blocks(content2, allowed) {
 }
 function chatGPT(c) {
   const seen = /* @__PURE__ */ new Set(), path = [];
-  let id2 = c.current_node;
-  if (!id2) throw Error("\u8FD9\u6BB5 ChatGPT \u5BF9\u8BDD\u7F3A\u5C11\u5F53\u524D\u5206\u652F\uFF0C\u8BF7\u590D\u5236\u5C4F\u5E55\u4E0A\u7684\u5BF9\u8BDD\u7247\u6BB5\u3002");
-  while (id2 != null) {
-    const node = Object.hasOwn(c.mapping, id2) && c.mapping[id2];
-    if (!node || seen.has(id2)) throw Error("ChatGPT \u5BF9\u8BDD\u5206\u652F\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u590D\u5236\u6240\u9700\u7247\u6BB5\u3002");
-    seen.add(id2);
+  let id = c.current_node;
+  if (!id) throw Error("\u8FD9\u6BB5 ChatGPT \u5BF9\u8BDD\u7F3A\u5C11\u5F53\u524D\u5206\u652F\uFF0C\u8BF7\u590D\u5236\u5C4F\u5E55\u4E0A\u7684\u5BF9\u8BDD\u7247\u6BB5\u3002");
+  while (id != null) {
+    const node = Object.hasOwn(c.mapping, id) && c.mapping[id];
+    if (!node || seen.has(id)) throw Error("ChatGPT \u5BF9\u8BDD\u5206\u652F\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u590D\u5236\u6240\u9700\u7247\u6BB5\u3002");
+    seen.add(id);
     const m = node.message;
     if (m && !m.metadata?.is_visually_hidden_from_conversation && (!m.recipient || m.recipient === "all") && ["text", "multimodal_text"].includes(m.content?.content_type) && Array.isArray(m.content.parts)) {
       path.push(...turn(m.author?.role, m.content.parts.filter((t) => typeof t === "string").join("\n")));
     }
-    id2 = node.parent;
+    id = node.parent;
   }
   return path.reverse();
 }
@@ -2281,7 +2353,7 @@ Documentation: ${adapter.documentation}
 }
 
 // site/app.mjs
-var byId = (id2) => document.getElementById(id2);
+var byId = (id) => document.getElementById(id);
 var content = byId("content");
 var actions = byId("actions");
 var status = byId("status");
