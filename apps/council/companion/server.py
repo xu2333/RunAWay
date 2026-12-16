@@ -1,65 +1,106 @@
-"""Loopback-only, in-memory desktop companion. Requires Python 3.9+."""
+"""Loopback-only companion. A local click pairs one website session for up to 12 hours."""
 import argparse
 import json
-import os
-import re
-import shutil
+import secrets
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pkgutil import get_data
 from threading import Lock, Thread
 
+import accounts
 from clients import call_subscription
 from debate import NAMES, QUESTION_LIMIT, run
 
 PORT = 8784
 HOST = f"127.0.0.1:{PORT}"
+LOCAL = "http://" + HOST
+SITE = "https://zichengxu.com"
+ROUTES = {"/v2/accounts", "/v2/login", "/v2/ask", "/v2/status", "/v2/disconnect"}
 ASSETS = {"/": ("index.html", "text/html"), "/ui.js": ("ui.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 
 
-def clients():
-    return {key: shutil.which(value) for key, value in
-            {"codex": "codex", "claude": "claude", "antigravity": os.getenv("RUNAWAY_AGY", "agy")}.items()}
-
-
-class Jobs:
+class Sessions:
     def __init__(self):
         self.lock = Lock()
         self.data = {}
+        self.login = None
 
-    def start(self, token, question, secretary, invoke):
+    def pair(self, secretary):
         with self.lock:
-            if token in self.data:
-                return
-            if any(not job["done"] for job in self.data.values()):
-                raise ValueError("本机已有讨论在运行，请等它结束。")
             if len(self.data) >= 8:
-                del self.data[next(iter(self.data))]
-            self.data[token] = {"stage": "正在开始", "done": False}
+                oldest = next((key for key, s in self.data.items() if s["job"].get("done", True)), None)
+                if oldest is None:
+                    raise ValueError("请等本机讨论结束。")
+                del self.data[oldest]
+            key = secrets.token_hex(32)
+            self.data[key] = dict(expires=time.monotonic()+43200, secretary=secretary, seq=0, job={})
+            return key
+
+    def busy(self):
+        return any(not s["job"].get("done", True) for s in self.data.values())
+
+    def ensure_active(self, session):
+        if session["expires"] <= time.monotonic() or not any(value is session for value in self.data.values()):
+            raise ValueError("连接已断开，请重新连接。")
+
+    def start(self, session, seq, question, paths):
+        with self.lock:
+            self.ensure_active(session)
+            if seq != session["seq"] + 1:
+                raise ValueError("这次请求已经处理过，请刷新查看。")
+            if self.login or self.busy():
+                raise ValueError("本机已有登录或讨论正在进行。")
+            session.update(seq=seq, job={"stage": "正在开始", "done": False})
 
         def update(stage, **fields):
             with self.lock:
-                self.data[token].update(stage=stage, **fields)
+                session["job"].update(stage=stage, **fields)
 
         def work():
             try:
-                run(question, secretary, invoke, update)
+                run(question, session["secretary"], lambda name, prompt: call_subscription(paths, name, prompt), update)
             except RuntimeError as error:
                 update(str(error), done=True, failed=True)
             except Exception:
                 update("本机运行中断。", done=True, failed=True)
+        Thread(target=work, daemon=True).start()
 
+    def login_at(self, session, name, binary):
+        with self.lock:
+            self.ensure_active(session)
+            if self.login or self.busy():
+                raise ValueError("本机已有登录或讨论正在进行。")
+            self.login = name
+            session["failedLogin"] = None
+
+        def work():
+            success = accounts.sign_in(name, binary)
+            with self.lock:
+                self.login = None
+                if not success:
+                    session["failedLogin"] = name
         Thread(target=work, daemon=True).start()
 
 
-def serve(invoke=None, missing=None):
-    jobs = Jobs()
+def serve():
+    sessions = Sessions()
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
 
+        def website(self):
+            return self.headers.get("Host") == HOST and self.headers.get("Origin") == SITE and self.path in ROUTES
+
         def reply(self, status, value, mime="application/json"):
             body = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode()
             self.send_response(status)
+            if self.website():
+                self.send_header("Access-Control-Allow-Origin", SITE)
+                self.send_header("Access-Control-Allow-Methods", "POST")
+                self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+                self.send_header("Access-Control-Allow-Private-Network", "true")
+                self.send_header("Vary", "Origin")
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -69,59 +110,84 @@ def serve(invoke=None, missing=None):
             self.end_headers()
             self.wfile.write(body)
 
-        def token(self):
-            value = self.headers.get("Authorization", "")
-            return value[7:] if re.fullmatch(r"Bearer [a-f0-9]{32}", value) else None
+        def do_OPTIONS(self):
+            allowed = self.website() and self.headers.get("Access-Control-Request-Method") == "POST"
+            self.reply(200 if allowed else 403, {})
 
         def do_GET(self):
-            if self.headers.get("Host") != HOST:
-                return self.reply(403, {})
-            if self.path in ASSETS:
-                name, mime = ASSETS[self.path]
-                return self.reply(200, get_data("ui", name), mime)
-            if self.path == "/status" and self.token():
-                with jobs.lock:
-                    job = jobs.data.get(self.token())
-                    result = dict(job) if job else {}
-                return self.reply(200 if job else 404, result)
-            self.reply(404, {})
+            if self.headers.get("Host") != HOST or self.path not in ASSETS:
+                return self.reply(404, {})
+            name, mime = ASSETS[self.path]
+            self.reply(200, get_data("ui", name), mime)
 
         def do_POST(self):
-            if self.path != "/ask" or self.headers.get("Host") != HOST or self.headers.get("Origin") != "http://" + HOST or not self.token():
+            pairing = self.path == "/pair" and self.headers.get("Host") == HOST and self.headers.get("Origin") == LOCAL
+            if not pairing and not self.website():
                 return self.reply(403, {})
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 32000 or self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding"):
                     raise ValueError()
                 data = json.loads(self.rfile.read(length))
-                if not isinstance(data, dict) or set(data) != {"question","secretary"}:
+                if not isinstance(data, dict):
                     raise ValueError()
-                question, secretary = data["question"], data["secretary"]
-                if not isinstance(question,str) or not question.strip() or len(question) > QUESTION_LIMIT or secretary not in NAMES:
-                    raise ValueError()
-            except (TypeError, ValueError):
-                return self.reply(400, {"error": "请填写 1 至 4000 字的问题，并选择秘书。"})
-            paths = clients()
-            absent = missing if missing is not None else [name for name, binary in paths.items() if not binary]
-            if absent:
-                return self.reply(409, {"error": "本机找不到 " + "、".join(absent) + "。请安装并登录对应 CLI，让终端能运行 codex、claude 和 agy，再重试。"})
-            try:
-                jobs.start(self.token(), question.strip(), secretary, invoke or (lambda name, text: call_subscription(paths, name, text)))
-            except ValueError as error:
-                return self.reply(409, {"error": str(error)})
-            self.reply(202, {"started": True})
+                if pairing:
+                    if set(data) != {"secretary", "includedOnly"} or data["secretary"] not in NAMES or data["includedOnly"] is not True:
+                        raise ValueError()
+                    return self.reply(200, {"token": sessions.pair(data["secretary"])})
+                auth = self.headers.get("Authorization", "")
+                key = auth[7:] if auth.startswith("Bearer ") else ""
+                with sessions.lock:
+                    s = sessions.data.get(key)
+                    if not s or s["expires"] <= time.monotonic():
+                        return self.reply(403, {})
+                    if self.path == "/v2/disconnect":
+                        if not s["job"].get("done", True):
+                            raise ValueError("讨论进行中，请稍后再断开。")
+                        del sessions.data[key]
+                        return self.reply(200, {})
+                    if self.path == "/v2/status":
+                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"]))
+                paths = accounts.clients()
+                if self.path == "/v2/accounts":
+                    # A login may finish while the three probes run. If it was active
+                    # at either end, the page must poll once more for a fresh snapshot.
+                    with sessions.lock:
+                        pending = sessions.login
+                    states = accounts.inspect(paths)
+                    with sessions.lock:
+                        snapshot = dict(states=states, login=pending or sessions.login,
+                                        failedLogin=s.get("failedLogin"), secretary=s["secretary"])
+                    return self.reply(200, snapshot)
+                if self.path == "/v2/login":
+                    name = data.get("provider")
+                    if set(data) != {"provider"} or name not in NAMES or accounts.check(name, paths[name]) != "signedOut":
+                        raise ValueError("请刷新账号状态。")
+                    sessions.login_at(s, name, paths[name])
+                elif self.path == "/v2/ask":
+                    if set(data) != {"question", "seq"} or type(data["seq"]) is not int:
+                        raise ValueError()
+                    question = data["question"]
+                    if not isinstance(question, str) or not question.strip() or len(question) > QUESTION_LIMIT:
+                        raise ValueError("请填写 1 至 4000 字的问题。")
+                    if set(accounts.inspect(paths).values()) != {"ready"}:
+                        return self.reply(409, {"error": "请重新检查三家登录方式。"})
+                    sessions.start(s, data["seq"], question.strip(), paths)
+                self.reply(202, {"ok": True})
+            except (TypeError, ValueError, RecursionError) as err:
+                self.reply(400, {"error": str(err) if type(err) is ValueError and err.args else "请求无效。"})
 
     return ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
 
 
 def main():
-    parser = argparse.ArgumentParser(description="RunAWay 问一圈 · 本机讨论助手")
+    parser = argparse.ArgumentParser(description="RunAWay 问一圈 · 本机连接")
     parser.parse_args()
     try:
         with serve() as server:
-            print("已就绪。请在 https://zichengxu.com/#ask 输入问题。保持本窗口打开，按 Ctrl+C 退出。", flush=True)
+            print("已就绪。打开 https://zichengxu.com/#ask 连接账号。保持本窗口打开，按 Ctrl+C 退出。", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass
     except OSError as error:
-        raise SystemExit("本机助手未能启动：" + str(error))
+        raise SystemExit("本机连接未能启动：" + str(error))

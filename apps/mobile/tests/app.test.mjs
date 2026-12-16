@@ -17,7 +17,11 @@ async function mobilePage(t){
     }catch{res.writeHead(500);res.end();}
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-  t.after(async()=>{await new Promise(resolve=>server.close(resolve));await rm(temp,{recursive:true,force:true});});
+  // Chrome can hold a speculative socket open while the next teardown waits to close the browser.
+  t.after(async()=>{
+    await new Promise(resolve=>{server.close(resolve);server.closeAllConnections();});
+    await rm(temp,{recursive:true,force:true});
+  });
   const browser=await chromium.launch({headless:true,...(process.env.RUNAWAY_CHROME?{executablePath:process.env.RUNAWAY_CHROME}:{})});
   t.after(()=>browser.close());
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,acceptDownloads:true});

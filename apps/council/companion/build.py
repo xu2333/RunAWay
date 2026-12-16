@@ -8,7 +8,7 @@ import zipapp
 HERE = Path(__file__).resolve().parent
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
-    for name in ("debate.py", "server.py"):
+    for name in ("debate.py", "server.py", "accounts.py"):
         shutil.copyfile(HERE/name, root/name)
     shutil.copyfile(HERE.parent/"clients.py", root/"clients.py")
     shutil.copytree(HERE/"ui", root/"ui", ignore=shutil.ignore_patterns("__pycache__"))

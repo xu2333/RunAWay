@@ -17,3 +17,17 @@ New extraction behavior should retain exact source attribution and distinguish u
 New harness bindings should preserve existing file bytes outside managed blocks, detect conflicting edits, support removal, and state whether they were tested only as file bindings or also in a real harness session. Generation tests that call a model must be explicit opt-ins and use a documented data scope. CI makes no model calls and needs no provider credentials.
 
 The CI workflow follows the official [setup-python documentation](https://github.com/actions/setup-python/blob/main/docs/advanced-usage.md). It runs unit tests and an installed-package offline demo on Linux and macOS. Windows is not currently a verified platform. A workflow included in source has not run on GitHub until the repository is published and its run completes.
+
+### Before publishing
+
+Install [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) and use your own GitHub noreply address. With Git 2.36+ run the installer from a reviewed checkout.
+
+```sh
+python3 -I scripts/install_privacy_gate.py --gitleaks "$(command -v gitleaks)" --email YOUR_ID+YOUR_NAME@users.noreply.github.com
+git config --get core.hooksPath
+git config --get user.email
+```
+
+The installer makes a private copy of the checker and scanner. It adds conditional Git configuration for the canonical RunAWay GitHub URLs, including future clones. Check for existing hooks first, since hooksPath selects one directory. Local settings can override the defaults. Rerun after reviewing updates. Each regular Git push scans all outgoing snapshots, commit and tag metadata, and nested ZIP packages locally. Unreadable inputs or scanner failure stop the push. Investigate the reported content hash locally. Never paste a flagged value into an issue.
+
+For PR text, summaries or release attachments outside Git, run `python3 -I scripts/privacy_gate.py --files FILE ...` with Gitleaks on PATH before upload. Hooks cannot control web uploads, direct API writes, forks, unconfigured machines or deliberate bypasses. Review for identifying context, especially free text and media. Publish only reviewed public derivatives.
