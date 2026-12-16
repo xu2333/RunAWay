@@ -38,6 +38,10 @@ for (const [source,output] of targets) {
   await copyFile(path.join(root,'assets/icon.svg'),path.join(root,output,'icon.svg'));
 }
 execFileSync('python3',[path.resolve(root,'../council/companion/build.py'),path.join(root,preview?'funnel-dist':'site-dist','runaway-debate.pyz')]);
+const directory=path.join(root,preview?'funnel-dist':'site-dist');
+const mac=path.resolve(root,'../council/companion/mac');
+execFileSync('python3',[path.join(mac,'shortcut.py'),path.join(directory,'runaway-debate.pyz')]);
+await copyFile(path.join(mac,'RunAWay.shortcut'),path.join(directory,'RunAWay.shortcut'));
 if (preview) {
   for (const name of ['report.html','report.mjs','visit.mjs']) {
     await copyFile(path.join(root,'preview/funnel',name),path.join(root,'funnel-dist',name));

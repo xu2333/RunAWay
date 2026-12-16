@@ -62,7 +62,7 @@ else:print(json.dumps(dict(status='success',response=text)))
     execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=zichengxu.com','-keyout','key.pem','-out','cert.pem'],{cwd:tmp,stdio:'ignore'});
     const web=createServer({key:await readFile(path.join(tmp,'key.pem')),cert:await readFile(path.join(tmp,'cert.pem'))},async(req,res)=>{
       const name=new URL(req.url,site).pathname.slice(1)||'index.html';
-      if(!['index.html','ask.html','app.js','style.css','runaway-debate.pyz','icon.svg'].includes(name))return res.writeHead(404).end();
+      if(!['index.html','ask.html','app.js','style.css','runaway-debate.pyz','RunAWay.shortcut','icon.svg'].includes(name))return res.writeHead(404).end();
       res.setHeader('Content-Type',({'index.html':'text/html','ask.html':'text/html','app.js':'text/javascript','style.css':'text/css','icon.svg':'image/svg+xml'})[name]||'application/octet-stream');
       res.end(await readFile(new URL(name,dist)));
     });
@@ -77,6 +77,7 @@ else:print(json.dumps(dict(status='success',response=text)))
   ctx.on('request',req=>{if(req.url().startsWith(site))external.push(req);});
   // Keep the developer's real clipboard intact.
   await ctx.addInitScript(()=>{
+    Object.defineProperty(navigator,'platform',{value:'Linux x86_64',configurable:true});
     Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{
       if(window.denyCopy)throw Error('denied');
       window.launchCommand=text;
@@ -105,6 +106,39 @@ else:print(json.dumps(dict(status='success',response=text)))
   const post=(path,origin,token,data)=>ctx.request.post(base+path,{headers:{Origin:origin,Authorization:'Bearer '+token},data});
   assert.equal((await post('/pair',site,'',{secretary:'codex',includedOnly:true})).status(),403);
   assert.equal((await post('/v2/ask',site,'0'.repeat(64),{question,seq:1})).status(),403);
+  // macOS import requires native consent. Exercise Chrome's download, exact OS
+  // handoff URL and readiness check against the real running connector separately.
+  const mac=await ctx.newPage();
+  await mac.addInitScript(()=>{
+    document.addEventListener('click',event=>{
+      if(event.target.href?.startsWith('shortcuts:')){
+        window.launchURL=event.target.href;
+        event.preventDefault();
+      }
+    },true);
+  });
+  await mac.goto(site+'/ask.html');
+  await mac.evaluate(()=>{
+    Object.defineProperty(navigator,'platform',{value:'MacIntel'});
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await mac.setViewportSize({width:375,height:780});
+  const macFile=mac.waitForEvent('download');
+  await mac.getByRole('link',{name:'下载 Mac 快捷指令'}).click();
+  const shortcut=await macFile;
+  assert.equal(shortcut.suggestedFilename(),'RunAWay.shortcut');
+  assert.deepEqual(await readFile(await shortcut.path()),await readFile(new URL('RunAWay.shortcut',dist)));
+  await mac.getByRole('link',{name:'启动 RunAWay'}).click();
+  await mac.getByRole('heading',{name:'助手已就绪'}).waitFor({timeout:10000});
+  assert.equal(await mac.evaluate(()=>window.launchURL),'shortcuts://run-shortcut?name=RunAWay');
+  assert.equal(await mac.evaluate(()=>window.launchCommand),undefined);
+  assert.equal(await mac.evaluate(()=>sessionStorage.getItem('runaway.pair.v2')),null);
+  assert.equal((await post('/v2/ready','https://other.example','',{})).status(),403);
+  assert.deepEqual(await (await post('/v2/ready',site,'',{})).json(),{ready:true});
+  assert.equal((await post('/v2/ready',site,'',{question})).status(),400);
+  assert.equal(await mac.locator('pre').count(),0);
+  assert.ok(await mac.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+
   const opening=page.waitForEvent('popup');
   await page.getByRole('button',{name:'连接这台电脑'}).click();
   const local=await opening;
@@ -146,6 +180,17 @@ else:print(json.dumps(dict(status='success',response=text)))
   await page.getByText(/手动复制下方整行/).waitFor();
   assert.equal(await page.locator('pre').textContent(),'python3 -I ~/Downloads/'+fallback.suggestedFilename());
   assert.equal((await post('/v2/status',site,token,{})).status(),403);
+  const confirm=mac.waitForEvent('popup');
+  await mac.getByRole('button',{name:'连接这台电脑'}).click();
+  const localMac=await confirm;
+  await localMac.getByRole('button',{name:/允许连接/}).click();
+  await mac.getByRole('textbox').waitFor({timeout:15000});
+  assert.equal(await mac.locator('.providers .ready').count(),3);
+  await mac.getByText('管理连接').click();
+  await mac.getByRole('button',{name:'断开本机'}).click();
+  await mac.getByRole('link',{name:'启动 RunAWay'}).waitFor();
+  assert.equal(await mac.locator('pre').count(),0);
+  await mac.close();
   assert.deepEqual((await readFile(path.join(tmp,'calls'),'utf8')).trim().split('\n').sort(),['agy','agy','claude','claude','claude','codex','codex']);
   await page.goto(site+'/#ask');
   await page.waitForURL(site+'/ask.html#ask');

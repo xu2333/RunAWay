@@ -15,7 +15,7 @@ PORT = 8784
 HOST = f"127.0.0.1:{PORT}"
 LOCAL = "http://" + HOST
 SITE = "https://zichengxu.com"
-ROUTES = {"/v2/accounts", "/v2/login", "/v2/ask", "/v2/status", "/v2/disconnect"}
+ROUTES = {"/v2/ready", "/v2/accounts", "/v2/login", "/v2/ask", "/v2/status", "/v2/disconnect"}
 ASSETS = {"/": ("index.html", "text/html"), "/ui.js": ("ui.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 
 
@@ -82,8 +82,8 @@ class Sessions:
         Thread(target=work, daemon=True).start()
 
 
-def serve():
-    sessions = Sessions()
+def serve(sessions=None):
+    sessions = sessions or Sessions()
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
@@ -131,10 +131,15 @@ def serve():
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
                     raise ValueError()
+                if self.path == "/v2/ready" and data == {}:
+                    # No credentials, process launch, or account checks before pairing.
+                    return self.reply(200, {"ready": True})
                 if pairing:
                     if set(data) != {"secretary", "includedOnly"} or data["secretary"] not in NAMES or data["includedOnly"] is not True:
                         raise ValueError()
                     return self.reply(200, {"token": sessions.pair(data["secretary"])})
+                if self.path == "/v2/ready":
+                    raise ValueError()
                 auth = self.headers.get("Authorization", "")
                 key = auth[7:] if auth.startswith("Bearer ") else ""
                 with sessions.lock:
@@ -182,11 +187,24 @@ def serve():
 
 def main():
     parser = argparse.ArgumentParser(description="RunAWay 问一圈 · 本机连接")
-    parser.parse_args()
+    parser.add_argument('--shortcut', action='store_true', help='Stop after five minutes unpaired or after the last disconnect')
+    args = parser.parse_args()
     try:
-        with serve() as server:
+        sessions = Sessions()
+        with serve(sessions) as server:
             print("已就绪。打开 https://zichengxu.com/#ask 连接账号。保持本窗口打开，按 Ctrl+C 退出。", flush=True)
-            server.serve_forever()
+            if not args.shortcut:
+                return server.serve_forever()
+            server.timeout = 1
+            deadline = time.monotonic() + 300
+            paired = False
+            while True:
+                server.handle_request()
+                with sessions.lock:
+                    live = any(s["expires"] > time.monotonic() for s in sessions.data.values())
+                    paired = paired or live
+                    if not live and (paired or time.monotonic() >= deadline) and not sessions.busy() and not sessions.login:
+                        return
     except KeyboardInterrupt:
         pass
     except OSError as error:

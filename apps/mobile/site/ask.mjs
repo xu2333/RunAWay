@@ -34,7 +34,69 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   }
   // Store only the random basename suffix. Never paste arbitrary storage into a command.
   const fileKey='runaway.connector.download';
+  const macKey='runaway.mac.paired';
   function setup(){
+    if(!/Mac/.test(navigator.platform)||navigator.maxTouchPoints>1)return manual();
+    let paired=false;
+    try{paired=localStorage.getItem(macKey)==='1';}catch{}
+    if(paired)return launchMac(true);
+    installMac();
+  }
+  function installMac(){
+    const g=show('连接你自己的订阅','在 Mac 上添加一次快捷指令，以后就能从这里启动。用自己的订阅，无需 API key。');
+    const list=append('ol',content);list.className='launchSteps';
+    append('li',list,'下载后，打开 Chrome 下载列表中的 RunAWay.shortcut。');
+    append('li',list,'查看内容，保留名称 RunAWay，点「添加快捷指令」，再回到本页。');
+    const link=append('a',actions,'下载 Mac 快捷指令');
+    link.href='./RunAWay.shortcut';link.download='RunAWay.shortcut';
+    link.onclick=()=>setTimeout(()=>{if(g===generation)launchMac(false);},0);
+    action('已有助手或其他方式',optionsMac);
+    append('p',notes,'需允许「快捷指令」运行脚本，并具备 Python 3.9+、Git 和三家官方命令行客户端。启动指令会从官网取回助手，核对版本后仅在本机运行。');
+  }
+  function launchMac(returning){
+    const g=show(returning?'启动本机助手':'添加后，启动助手',returning?
+      '已在运行可以直接连接。首次启动后可在 Mac 菜单栏停止。':
+      '打开刚下载的 RunAWay.shortcut，点「添加快捷指令」。回到这里启动，按提示允许 Chrome 打开「快捷指令」。');
+    const link=append('a',actions,'启动 RunAWay');
+    link.href='shortcuts://run-shortcut?name=RunAWay';
+    link.onclick=()=>setTimeout(()=>{if(g===generation)waitMac();},0);
+    action('已有助手或其他方式',optionsMac);
+    append('p',notes,'若系统提示脚本已停用，可在「快捷指令 → 设置 → 高级」查看权限。该权限影响所有快捷指令。也可保留设置，选择其他方式。');
+  }
+  function optionsMac(){
+    show('选择连接方式','如果本机助手已经运行，可以直接连接。若保留脚本停用设置，也可以手动启动。');
+    action('助手已启动，直接连接',()=>pair());
+    action('手动启动助手',manual);
+  }
+  function waitMac(){
+    const g=show('等待本机助手','请在系统提示中确认运行，再回到 Chrome。如有提示，请允许官网访问本地网络。');
+    append('p',notes,'运行期间可在 Mac 菜单栏停止快捷指令。五分钟未配对会自动结束。');
+    action('已启动，直接连接',()=>pair('mac'));
+    action('遇到问题',()=>{
+      show('助手没有启动？','在「快捷指令」中查找 RunAWay。若提示脚本已停用，相关权限在「快捷指令 → 设置 → 高级」，也可以保留设置并改用手动方式。');
+      action('重新下载快捷指令',installMac);
+      action('手动启动助手',manual);
+    });
+    let tries=0;
+    async function poll(){
+      try{
+        const res=await fetch(base+'/v2/ready',{method:'POST',redirect:'error',credentials:'omit',
+          headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(2500)});
+        if(res.ok&&(await res.json()).ready===true){
+          if(g!==generation)return;
+          show('助手已就绪','下一步，在本机确认账号用量并选择由谁总结。');
+          action('连接这台电脑',()=>pair('mac'));
+          append('p',notes,'官网收不到三家的密码、验证码或 API key。');
+          return;
+        }
+      }catch{}
+      if(g!==generation)return;
+      if(++tries<45)timer=setTimeout(poll,1500);
+      else status.textContent='未检测到助手。请检查「快捷指令」中是否有名为 RunAWay 的指令并已在运行，或点「遇到问题」。';
+    }
+    poll();
+  }
+  function manual(){
     let saved;
     try{saved=localStorage.getItem(fileKey);}catch{}
     if(/^[a-f0-9]{8}$/.test(saved??''))return start(saved);
@@ -85,7 +147,10 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       if(e.data.type==='ready-v2')popup.postMessage({type:'pair',channel},base);
       if(e.data.type==='ready')status.textContent='请关闭旧版助手，下载并启动新版后再连接。';
       if(e.data.type==='paired'&&valid(e.data.token)){
-        if(suffix)try{localStorage.setItem(fileKey,suffix);}catch{}
+        try{
+          if(suffix==='mac')localStorage.setItem(macKey,'1');
+          else if(suffix)localStorage.setItem(fileKey,suffix);
+        }catch{}
         sessionStorage.setItem(id,e.data.token);open();
       }
     }
@@ -125,8 +190,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         content.replaceChildren();actions.replaceChildren();notes.replaceChildren();
         providers(states);
         if(login){
-          status.textContent='请在 '+names[login]+' 的官方窗口完成登录。若没有弹出窗口，可在终端运行下面的命令。';
-          append('pre',content,commands[login]);
+          status.textContent='请在 '+names[login]+' 的官方窗口完成登录。完成后会自动检查。';
           action('检查登录',()=>accounts(seq));
           timer=setTimeout(()=>poll().catch(e=>{if(g===generation)failed(e);}),3000);
           return;
@@ -139,7 +203,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         }
         const name=names[key], state=states[key];
         if(state==='missing'){
-          status.textContent='要连接 '+name+'，请安装 '+clients[key]+'。安装后重启助手，再回来连接。';
+          status.textContent='要连接 '+name+'，请安装 '+clients[key]+'。安装后返回此处重新检查。';
           const a=append('a',actions,'安装 '+clients[key]);a.href=installs[key];a.target='_blank';a.rel='noopener noreferrer';
         }else if(state==='signedOut'){
           status.textContent='下一步，在 '+name+' 的官方页面登录订阅账号。';
