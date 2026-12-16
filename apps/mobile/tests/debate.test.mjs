@@ -28,6 +28,8 @@ if sys.argv[1:]==['auth','status','--json']:
     print(json.dumps(dict(loggedIn=(root/'signed').exists(),authMethod='claude.ai',apiProvider='firstParty',subscriptionType='pro',email='private@example.com')))
     sys.exit(0)
 if sys.argv[1:]==['auth','login','--claudeai']:
+    import time
+    time.sleep(0.35)
     (root/'signed').touch()
     sys.exit(0)
 if sys.argv[1:]==['login','--status']:
@@ -94,7 +96,7 @@ else:print(json.dumps(dict(status='success',response=text)))
   assert.equal(new URL(local.url()).origin,base);
   await local.getByRole('button',{name:/允许连接/}).click();
   await page.getByRole('button',{name:'打开 Claude 官方登录'}).click({timeout:10000});
-  await page.getByRole('textbox').waitFor({timeout:10000});
+  await page.getByRole('textbox').waitFor({timeout:20000});
   assert.equal(await page.locator('.providers .ready').count(),3);
   assert.ok(!(await page.content()).includes('private@example'));
   const token=await page.evaluate(()=>sessionStorage.getItem('runaway.pair.v2'));

@@ -150,8 +150,15 @@ def serve():
                         return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"]))
                 paths = accounts.clients()
                 if self.path == "/v2/accounts":
-                    return self.reply(200, dict(states=accounts.inspect(paths), login=sessions.login,
-                                                failedLogin=s.get("failedLogin"), secretary=s["secretary"]))
+                    # A login may finish while the three probes run. If it was active
+                    # at either end, the page must poll once more for a fresh snapshot.
+                    with sessions.lock:
+                        pending = sessions.login
+                    states = accounts.inspect(paths)
+                    with sessions.lock:
+                        snapshot = dict(states=states, login=pending or sessions.login,
+                                        failedLogin=s.get("failedLogin"), secretary=s["secretary"])
+                    return self.reply(200, snapshot)
                 if self.path == "/v2/login":
                     name = data.get("provider")
                     if set(data) != {"provider"} or name not in NAMES or accounts.check(name, paths[name]) != "signedOut":
