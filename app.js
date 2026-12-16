@@ -10,6 +10,235 @@ export default Object.freeze({
 });
 ` };
 
+// site/ask.mjs
+var base = "http://127.0.0.1:8784";
+var names = { codex: "ChatGPT", claude: "Claude", antigravity: "Gemini" };
+var labels = { ready: "\u5DF2\u767B\u5F55", signedOut: "\u5F85\u767B\u5F55", unknown: "\u65E0\u6CD5\u6838\u5B9E", unsupported: "\u8BF7\u68C0\u67E5\u8BA1\u8D39\u65B9\u5F0F", missing: "\u672A\u5B89\u88C5" };
+var installs = { codex: "https://developers.openai.com/codex/cli/", claude: "https://code.claude.com/docs/en/quickstart", antigravity: "https://antigravity.google/docs/install/?tab=cli" };
+var commands = { codex: "codex login", claude: "claude auth login --claudeai", antigravity: "agy login" };
+var id = "runaway.pair.v2";
+var valid = (t) => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
+function createAsk({ screen: screen2, append: append2, action: action2, textarea: textarea2, content: content2, actions: actions2, status: status2, notes }) {
+  let draft2 = "", generation = 0, timer, detach = () => {
+  };
+  function leave() {
+    generation++;
+    clearTimeout(timer);
+    detach();
+    detach = () => {
+    };
+  }
+  function show(title, hint) {
+    leave();
+    screen2(title, hint, true);
+    return generation;
+  }
+  function request2(path, data = {}) {
+    return fetch(base + "/v2/" + path, {
+      method: "POST",
+      redirect: "error",
+      credentials: "omit",
+      headers: { Authorization: "Bearer " + sessionStorage.getItem(id), "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      signal: AbortSignal.timeout(25e3)
+    }).then(async (res) => {
+      if (res.status === 403) {
+        sessionStorage.removeItem(id);
+        throw Error("\u8FDE\u63A5\u5DF2\u8FC7\u671F\uFF0C\u8BF7\u91CD\u65B0\u8FDE\u63A5\u3002");
+      }
+      if (!res.ok) throw Error((await res.json()).error || "\u8BF7\u91CD\u65B0\u8FDE\u63A5\u672C\u673A\u3002");
+      return res.json();
+    });
+  }
+  function failed(err2) {
+    show("\u8FDE\u63A5\u4E2D\u65AD", "\u8BF7\u786E\u8BA4\u672C\u673A\u52A9\u624B\u4ECD\u5728\u8FD0\u884C\uFF0C\u5E76\u5141\u8BB8 Chrome \u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002\u82E5\u5DF2\u63D0\u4EA4\u95EE\u9898\uFF0C\u5237\u65B0\u53EA\u67E5\u8BE2\u8FDB\u5EA6\u3002");
+    status2.textContent = err2.name === "Error" ? err2.message : "\u6CA1\u6709\u6536\u5230\u672C\u673A\u56DE\u590D\u3002";
+    action2("\u91CD\u65B0\u68C0\u67E5", open);
+    action2("\u67E5\u770B\u8FDE\u63A5\u6B65\u9AA4", setup);
+  }
+  function setup() {
+    show("\u8FDE\u63A5\u4E09\u4E2A\u8D26\u53F7", "\u9996\u6B21\u4F7F\u7528\u8BF7\u5728\u8FD9\u53F0\u7535\u8111\u4E0A\u542F\u52A8\u672C\u673A\u52A9\u624B\u3002\u5DF2\u7ECF\u542F\u52A8\u8FC7\uFF0C\u76F4\u63A5\u8FDE\u63A5\u5373\u53EF\u3002");
+    providers({ codex: "pending", claude: "pending", antigravity: "pending" });
+    append2("p", content2, "\u4E0B\u8F7D\u540E\uFF0C\u5728\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u4E00\u884C\uFF0C\u4FDD\u6301\u7EC8\u7AEF\u6253\u5F00\u3002");
+    append2("pre", content2, "python3 ~/Downloads/runaway-debate.pyz");
+    action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", pair);
+    const dl = append2("a", actions2, "\u4E0B\u8F7D\u672C\u673A\u52A9\u624B");
+    dl.href = "./runaway-debate.pyz";
+    dl.download = "runaway-debate.pyz";
+    append2("p", notes, "\u9002\u7528\u4E8E Mac \u6216 Linux\uFF0C\u9700\u8981 Python 3.9+ \u548C Git\u3002\u4E09\u5BB6\u901A\u8FC7\u5404\u81EA\u5B98\u65B9\u5BA2\u6237\u7AEF\u767B\u5F55\uFF0C\u5B98\u7F51\u4E0D\u63A5\u6536\u5BC6\u7801\u3001\u9A8C\u8BC1\u7801\u6216 API key\u3002");
+  }
+  function pair() {
+    const channel = crypto.randomUUID().replaceAll("-", "");
+    const popup = window.open(base + "/#" + channel, "_blank");
+    if (!popup) {
+      status2.textContent = "\u8BF7\u5141\u8BB8\u5B98\u7F51\u6253\u5F00\u672C\u673A\u786E\u8BA4\u9875\u3002";
+      return;
+    }
+    leave();
+    status2.textContent = "\u8BF7\u5728\u672C\u673A\u786E\u8BA4\u9875\u5141\u8BB8\u8FDE\u63A5\u3002\u82E5\u65E0\u6CD5\u6253\u5F00\uFF0C\u8BF7\u542F\u52A8\u6700\u65B0\u7248\u52A9\u624B\u540E\u91CD\u65B0\u8FDE\u63A5\u3002";
+    function receive2(e) {
+      if (e.origin !== base || e.source !== popup || e.data?.channel !== channel) return;
+      if (e.data.type === "ready-v2") popup.postMessage({ type: "pair", channel }, base);
+      if (e.data.type === "ready") status2.textContent = "\u8BF7\u5173\u95ED\u65E7\u7248\u52A9\u624B\uFF0C\u4E0B\u8F7D\u5E76\u542F\u52A8\u65B0\u7248\u540E\u518D\u8FDE\u63A5\u3002";
+      if (e.data.type === "paired" && valid(e.data.token)) {
+        sessionStorage.setItem(id, e.data.token);
+        open();
+      }
+    }
+    window.addEventListener("message", receive2);
+    detach = () => window.removeEventListener("message", receive2);
+  }
+  function providers(states) {
+    const group = append2("div", content2);
+    group.className = "providers";
+    for (const [key, name] of Object.entries(names)) {
+      const item = append2("div", group);
+      item.className = states[key];
+      append2("strong", item, name);
+      append2("span", item, labels[states[key]] || "\u5F85\u8FDE\u63A5");
+    }
+  }
+  async function open() {
+    if (window.top !== window.self || location.origin !== "https://zichengxu.com") {
+      show("\u8BF7\u6253\u5F00\u5B98\u7F51", "\u672C\u673A\u8BA2\u9605\u53EA\u5411\u5B98\u7F51\u7684\u72EC\u7ACB\u6807\u7B7E\u9875\u5F00\u653E\u3002");
+      const link2 = append2("a", actions2, "\u5728\u5B98\u7F51\u95EE\u4E00\u5708");
+      link2.href = "https://zichengxu.com/#ask";
+      link2.target = "_blank";
+      link2.rel = "noopener noreferrer";
+      return;
+    }
+    if (!valid(sessionStorage.getItem(id))) return setup();
+    const g = show("\u6B63\u5728\u8FDE\u63A5", "\u68C0\u67E5\u672C\u673A\u72B6\u6001\uFF0C\u4E0D\u4F1A\u53D1\u51FA\u95EE\u9898\u3002");
+    try {
+      const state = await request2("status");
+      if (g !== generation) return;
+      if (state.job.stage && (!state.job.done || location.hash !== "#accounts")) return result2(state);
+      await accounts(state.seq);
+    } catch (err2) {
+      if (g === generation) failed(err2);
+    }
+  }
+  async function accounts(seq) {
+    const g = show("\u68C0\u67E5\u8BA2\u9605\u767B\u5F55", "\u6B63\u5728\u8BFB\u53D6\u672C\u673A\u5BA2\u6237\u7AEF\u7684\u767B\u5F55\u72B6\u6001\u3002");
+    try {
+      const poll = async () => {
+        const { states, secretary, login, failedLogin } = await request2("accounts");
+        if (g !== generation) return;
+        const key = Object.keys(names).find((k) => states[k] !== "ready");
+        if (!key && !login && location.hash !== "#accounts") return compose(seq, states, secretary);
+        content2.replaceChildren();
+        actions2.replaceChildren();
+        notes.replaceChildren();
+        providers(states);
+        if (login) {
+          status2.textContent = "\u8BF7\u5728 " + names[login] + " \u7684\u5B98\u65B9\u7A97\u53E3\u5B8C\u6210\u767B\u5F55\u3002\u82E5\u6CA1\u6709\u5F39\u51FA\u7A97\u53E3\uFF0C\u53EF\u5728\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u7684\u547D\u4EE4\u3002";
+          append2("pre", content2, commands[login]);
+          action2("\u68C0\u67E5\u767B\u5F55", () => accounts(seq));
+          timer = setTimeout(() => poll().catch((e) => {
+            if (g === generation) failed(e);
+          }), 3e3);
+          return;
+        }
+        if (!key) {
+          status2.textContent = "\u4E09\u5BB6\u90FD\u5DF2\u767B\u5F55\u3002\u65AD\u5F00\u540E\u53EF\u91CD\u65B0\u9009\u62E9\u79D8\u4E66\uFF0C\u4E0D\u4F1A\u9000\u51FA\u4E09\u5BB6\u8D26\u53F7\u3002";
+          action2("\u53BB\u63D0\u95EE", () => {
+            history.replaceState(null, "", "#ask");
+            compose(seq, states, secretary);
+          });
+          action2("\u65AD\u5F00\u672C\u673A", async () => {
+            await request2("disconnect");
+            sessionStorage.removeItem(id);
+            setup();
+          });
+          return;
+        }
+        const name = names[key], state = states[key];
+        if (state === "missing") {
+          status2.textContent = "\u8BF7\u5148\u5B89\u88C5 " + name + " \u7684\u5B98\u65B9\u5BA2\u6237\u7AEF\u3002\u5B89\u88C5\u540E\u8BF7\u91CD\u65B0\u542F\u52A8\u672C\u673A\u52A9\u624B\u3002";
+          const a = append2("a", actions2, "\u67E5\u770B\u5B89\u88C5\u8BF4\u660E");
+          a.href = installs[key];
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        } else if (state === "signedOut") {
+          status2.textContent = "\u4E0B\u4E00\u6B65\uFF0C\u5728 " + name + " \u7684\u5B98\u65B9\u9875\u9762\u767B\u5F55\u8BA2\u9605\u8D26\u53F7\u3002";
+          action2("\u6253\u5F00 " + name + " \u5B98\u65B9\u767B\u5F55", async () => {
+            await request2("login", { provider: key });
+            if (g === generation) await accounts(seq);
+          });
+        } else {
+          status2.textContent = "\u65E0\u6CD5\u786E\u8BA4 " + name + " \u4F7F\u7528\u517C\u5BB9\u7684\u8BA2\u9605\u767B\u5F55\u3002\u8BF7\u5728\u5B98\u65B9\u5BA2\u6237\u7AEF\u68C0\u67E5\u8D26\u53F7\u548C\u8BA1\u8D39\u65B9\u5F0F\u3002";
+        }
+        if (failedLogin === key || state === "unknown" || state === "missing" || state === "unsupported") {
+          append2("p", notes, "\u4E5F\u53EF\u4EE5\u5728\u7EC8\u7AEF\u5B8C\u6210\u5B98\u65B9\u767B\u5F55\uFF0C\u518D\u68C0\u67E5\u72B6\u6001\u3002");
+          append2("pre", notes, commands[key]);
+        }
+        action2("\u91CD\u65B0\u68C0\u67E5", () => accounts(seq));
+      };
+      await poll();
+    } catch (e) {
+      if (g === generation) failed(e);
+    }
+  }
+  function compose(seq, states, secretary) {
+    const g = show("\u95EE\u4E00\u5708", "\u4E09\u5BB6\u5404\u81EA\u56DE\u7B54\uFF0C\u518D\u4E92\u8BFB\u5E76\u56DE\u5E94\u3002\u6700\u540E\u7531 " + names[secretary] + " \u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002");
+    providers(states);
+    const field = textarea2("\u8F93\u5165\u4F60\u7684\u95EE\u9898", draft2);
+    field.oninput = () => {
+      draft2 = field.value;
+    };
+    field.focus({ preventScroll: true });
+    append2("p", notes, "\u6BCF\u9898\u6700\u591A 7 \u6B21\u8BA2\u9605\u8C03\u7528\u3002\u4E09\u5BB6\u90FD\u4F1A\u6536\u5230\u95EE\u9898\u548C\u5168\u90E8\u521D\u7B54\uFF0C\u79D8\u4E66\u8FD8\u4F1A\u6536\u5230\u4E09\u4EFD\u56DE\u5E94\u3002\u7528\u91CF\u4EE5\u5404\u5BB6\u8BBE\u7F6E\u4E3A\u51C6\u3002");
+    const settings = append2("a", notes, "\u7BA1\u7406\u8FDE\u63A5");
+    settings.href = "#accounts";
+    settings.className = "manage";
+    action2("\u95EE\u4E00\u5708", async () => {
+      const question = field.value.trim();
+      if (!question || Array.from(question).length > 4e3) throw Error("\u8BF7\u586B\u5199 1 \u81F3 4000 \u5B57\u7684\u95EE\u9898\u3002");
+      field.disabled = true;
+      settings.hidden = true;
+      status2.textContent = "\u6B63\u5728\u6838\u5BF9\u767B\u5F55\u5E76\u63D0\u4EA4\u2026";
+      try {
+        await request2("ask", { question, seq: seq + 1 });
+        if (g !== generation) return;
+        draft2 = "";
+        await open();
+      } catch (e) {
+        if (g === generation) failed(e);
+      }
+    });
+  }
+  function result2({ job, seq, secretary }) {
+    const g = show(job.conclusion ? "\u79D8\u4E66\u7ED3\u8BBA" : job.failed ? "\u8BA8\u8BBA\u672A\u5B8C\u6210" : "\u95EE\u4E00\u5708", names[secretary] + " \u603B\u7ED3 \xB7 " + job.stage);
+    for (const line of job.conclusion ?? []) append2("p", content2, line).className = "conclusion";
+    for (const [field, label] of [["answers", "\u72EC\u7ACB\u56DE\u7B54"], ["replies", "\u56DE\u5E94\u5206\u6B67"]]) {
+      if (!job[field]) continue;
+      const details = append2("details", content2);
+      append2("summary", details, label);
+      for (const [key, text2] of Object.entries(job[field])) {
+        append2("h3", details, names[key]);
+        append2("p", details, text2);
+      }
+    }
+    if (job.done) {
+      action2("\u518D\u95EE\u4E00\u4E2A\u95EE\u9898", () => accounts(seq));
+      return;
+    }
+    status2.textContent = "\u53EF\u4EE5\u5237\u65B0\u67E5\u770B\u8FDB\u5EA6\uFF0C\u4E0D\u4F1A\u91CD\u65B0\u53D1\u8D77\u8BA8\u8BBA\u3002";
+    timer = setTimeout(refresh, 1e3);
+    async function refresh() {
+      try {
+        const next = await request2("status");
+        if (g !== generation) return;
+        if (next.job.stage === job.stage && !next.job.done) timer = setTimeout(refresh, 1300);
+        else result2(next);
+      } catch (e) {
+        if (g === generation) failed(e);
+      }
+    }
+  }
+  return { open, leave };
+}
+
 // site/visit.mjs
 function recordVisit() {
 }
@@ -23,7 +252,7 @@ function validateManual(manual, claims) {
   const seen = /* @__PURE__ */ new Set(), ids = new Set(claims.map((c) => c.id));
   for (const item of manual.items) {
     if (!exact(item, ["kind", "text", "claim_ids"]) || !Object.hasOwn(MANUAL_LABELS, item.kind) || seen.has(item.kind) || typeof item.text !== "string" || !item.text.trim() || len(item.text) > 120 || /[\x00-\x1f]/.test(item.text)) throw Error("\u8BF4\u660E\u4E66\u6761\u76EE\u7C7B\u578B\u91CD\u590D\u3001\u6587\u6848\u4E3A\u7A7A\u6216\u8D85\u8FC7 120 \u5B57\u3002");
-    if (!Array.isArray(item.claim_ids) || !item.claim_ids.length || new Set(item.claim_ids).size !== item.claim_ids.length || item.claim_ids.some((id) => !ids.has(id))) throw Error("\u6BCF\u6761\u8BF4\u660E\u4E66\u90FD\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u6CA1\u6709\u8BC1\u636E\u5C31\u7701\u7565\u8BE5\u9879\u3002");
+    if (!Array.isArray(item.claim_ids) || !item.claim_ids.length || new Set(item.claim_ids).size !== item.claim_ids.length || item.claim_ids.some((id2) => !ids.has(id2))) throw Error("\u6BCF\u6761\u8BF4\u660E\u4E66\u90FD\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u6CA1\u6709\u8BC1\u636E\u5C31\u7701\u7565\u8BE5\u9879\u3002");
     seen.add(item.kind);
   }
   if (!manual.items.length && manual.headline !== "\u6750\u6599\u8FD8\u4E0D\u8DB3\u4EE5\u5199\u4F7F\u7528\u8BF4\u660E") throw Error("\u6CA1\u6709\u4F9D\u636E\u65F6\uFF0C\u8BF7\u660E\u786E\u6807\u8BB0\u6750\u6599\u4E0D\u8DB3\u3002");
@@ -171,15 +400,15 @@ function validateAnswer(answer, sources, budget2) {
     }
     if (!supported) throw Error("\u6BCF\u4E2A\u5224\u65AD\u90FD\u9700\u8981\u81F3\u5C11\u4E00\u6761\u6765\u81EA\u7528\u6237\u7684\u652F\u6301\u5F15\u6587\u3002");
   }
-  for (const c of answer.claims) if (new Set(c.related_claim_ids).size !== c.related_claim_ids.length || c.related_claim_ids.some((id) => id === c.id || !ids.has(id))) throw Error("\u5173\u8054\u5224\u65AD id \u65E0\u6548\u3002");
-  if (answer.covered_claim_ids.length !== ids.size || new Set(answer.covered_claim_ids).size !== ids.size || answer.covered_claim_ids.some((id) => !ids.has(id))) throw Error("\u7D27\u51D1\u7248\u5FC5\u987B\u58F0\u660E\u8986\u76D6\u6240\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u9759\u9ED8\u7701\u7565\u3002\u8986\u76D6\u58F0\u660E\u4ECD\u9700\u8981\u4F60\u6838\u5BF9\u3002");
+  for (const c of answer.claims) if (new Set(c.related_claim_ids).size !== c.related_claim_ids.length || c.related_claim_ids.some((id2) => id2 === c.id || !ids.has(id2))) throw Error("\u5173\u8054\u5224\u65AD id \u65E0\u6548\u3002");
+  if (answer.covered_claim_ids.length !== ids.size || new Set(answer.covered_claim_ids).size !== ids.size || answer.covered_claim_ids.some((id2) => !ids.has(id2))) throw Error("\u7D27\u51D1\u7248\u5FC5\u987B\u58F0\u660E\u8986\u76D6\u6240\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u9759\u9ED8\u7701\u7565\u3002\u8986\u76D6\u58F0\u660E\u4ECD\u9700\u8981\u4F60\u6838\u5BF9\u3002");
   if (answer.presentation !== void 0) {
     const p = answer.presentation;
     exact2(p, ["tell", "boundary", "claim_ids"], "\u5206\u4EAB\u8868\u8FBE");
     text(p.tell, "\u4E00\u773C\u8BA4\u51FA\u4F60\u7684\u505A\u6CD5", 100);
     text(p.boundary, "\u9002\u7528\u8FB9\u754C", 100);
     strings(p.claim_ids, "\u5206\u4EAB\u8868\u8FBE\u4F9D\u636E");
-    if (new Set(p.claim_ids).size !== p.claim_ids.length || p.claim_ids.some((id) => !ids.has(id)) || ids.size && !p.claim_ids.length) throw Error("\u5206\u4EAB\u8868\u8FBE\u9700\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u7F16\u9020\u6216\u9057\u6F0F\u4F9D\u636E id\u3002");
+    if (new Set(p.claim_ids).size !== p.claim_ids.length || p.claim_ids.some((id2) => !ids.has(id2)) || ids.size && !p.claim_ids.length) throw Error("\u5206\u4EAB\u8868\u8FBE\u9700\u8981\u5173\u8054\u5DF2\u6709\u5224\u65AD\uFF1B\u4E0D\u80FD\u7F16\u9020\u6216\u9057\u6F0F\u4F9D\u636E id\u3002");
   }
   if (answer.manual !== void 0) validateManual(answer.manual, answer.claims);
   return answer;
@@ -275,8 +504,8 @@ async function sha256(text2) {
   const value = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text2));
   return [...new Uint8Array(value)].map((n) => n.toString(16).padStart(2, "0")).join("");
 }
-function getAdapter(id) {
-  const adapter = adapters.find((value) => value.id === id);
+function getAdapter(id2) {
+  const adapter = adapters.find((value) => value.id === id2);
   if (!adapter) throw Error("Unknown harness. Choose Codex, Claude Code or Antigravity.");
   return adapter;
 }
@@ -364,8 +593,8 @@ var Session = class _Session {
     }
     if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("\u4E0D\u662F\u652F\u6301\u7684\u6863\u6848\u3002");
     if (value.artifact_type === "portable_expression") {
-      const { id, ...base } = value;
-      if (value.schema_version !== 1 || typeof id !== "string" || id !== await hash(canonical(base))) throw Error("portable.json \u6821\u9A8C\u5931\u8D25\u3002");
+      const { id: id2, ...base2 } = value;
+      if (value.schema_version !== 1 || typeof id2 !== "string" || id2 !== await hash(canonical(base2))) throw Error("portable.json \u6821\u9A8C\u5931\u8D25\u3002");
       validatePrompt(value.text);
       this.reset();
       this.origin = "unknown";
@@ -387,7 +616,7 @@ var Session = class _Session {
   }
 };
 
-// ../../../generation/apps/mobile/node_modules/fflate/esm/browser.js
+// node_modules/fflate/esm/browser.js
 var u8 = Uint8Array;
 var u16 = Uint16Array;
 var i32 = Int32Array;
@@ -1033,17 +1262,17 @@ function blocks(content2, allowed) {
 }
 function chatGPT(c) {
   const seen = /* @__PURE__ */ new Set(), path = [];
-  let id = c.current_node;
-  if (!id) throw Error("\u8FD9\u6BB5 ChatGPT \u5BF9\u8BDD\u7F3A\u5C11\u5F53\u524D\u5206\u652F\uFF0C\u8BF7\u590D\u5236\u5C4F\u5E55\u4E0A\u7684\u5BF9\u8BDD\u7247\u6BB5\u3002");
-  while (id != null) {
-    const node = Object.hasOwn(c.mapping, id) && c.mapping[id];
-    if (!node || seen.has(id)) throw Error("ChatGPT \u5BF9\u8BDD\u5206\u652F\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u590D\u5236\u6240\u9700\u7247\u6BB5\u3002");
-    seen.add(id);
+  let id2 = c.current_node;
+  if (!id2) throw Error("\u8FD9\u6BB5 ChatGPT \u5BF9\u8BDD\u7F3A\u5C11\u5F53\u524D\u5206\u652F\uFF0C\u8BF7\u590D\u5236\u5C4F\u5E55\u4E0A\u7684\u5BF9\u8BDD\u7247\u6BB5\u3002");
+  while (id2 != null) {
+    const node = Object.hasOwn(c.mapping, id2) && c.mapping[id2];
+    if (!node || seen.has(id2)) throw Error("ChatGPT \u5BF9\u8BDD\u5206\u652F\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u590D\u5236\u6240\u9700\u7247\u6BB5\u3002");
+    seen.add(id2);
     const m = node.message;
     if (m && !m.metadata?.is_visually_hidden_from_conversation && (!m.recipient || m.recipient === "all") && ["text", "multimodal_text"].includes(m.content?.content_type) && Array.isArray(m.content.parts)) {
       path.push(...turn(m.author?.role, m.content.parts.filter((t) => typeof t === "string").join("\n")));
     }
-    id = node.parent;
+    id2 = node.parent;
   }
   return path.reverse();
 }
@@ -1289,7 +1518,7 @@ function groupParagraphs(paragraphs, roles) {
   return turns;
 }
 
-// ../../../generation/apps/mobile/node_modules/@capacitor/core/dist/index.js
+// node_modules/@capacitor/core/dist/index.js
 var ExceptionCode;
 (function(ExceptionCode2) {
   ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
@@ -1932,7 +2161,7 @@ Documentation: ${adapter.documentation}
 }
 
 // site/app.mjs
-var byId = (id) => document.getElementById(id);
+var byId = (id2) => document.getElementById(id2);
 var content = byId("content");
 var actions = byId("actions");
 var status = byId("status");
@@ -2145,8 +2374,8 @@ function prepare(raw) {
   screen("\u7528\u54EA\u4E2A\u804A\u5929\u5DE5\u5177\uFF1F", "\u8BF7\u6C42\u4F1A\u5305\u542B\u4E0B\u9762\u8FD9\u6BB5\u6750\u6599\u3002\u70B9\u4E00\u4E0B\u590D\u5236\u5E76\u6253\u5F00\u804A\u5929\uFF0C\u7531\u4F60\u7C98\u8D34\u53D1\u9001\u3002\u65E0\u9700 API key\u3002");
   action("\u7528 ChatGPT", () => launch("https://chatgpt.com/"));
   action("\u7528 Claude", () => launch("https://claude.ai/new"));
-  const labels = { user: "\u6211", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
-  const excerpt = session.prepared.sources.sources.map((s) => labels[s.role] + "\uFF1A" + s.text).join("\n\n");
+  const labels2 = { user: "\u6211", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
+  const excerpt = session.prepared.sources.sources.map((s) => labels2[s.role] + "\uFF1A" + s.text).join("\n\n");
   const preview = code(excerpt);
   preview.className = "excerpt";
 }
@@ -2233,11 +2462,11 @@ function result() {
   if (session.answer?.claims.length) {
     const notes = byId("notes");
     append("h2", notes, "\u5361\u91CC\u7684\u5224\u65AD\u6765\u81EA\u8FD9\u91CC");
-    const labels = { user: "\u4F60", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
+    const labels2 = { user: "\u4F60", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
     const sources = new Map(session.prepared.sources.sources.map((s) => [s.id, s]));
     for (const claim of session.answer.claims) {
       append("p", notes, claim.statement);
-      for (const e of claim.evidence) append("blockquote", notes, labels[sources.get(e.source_id).role] + "\uFF1A" + e.quote);
+      for (const e of claim.evidence) append("blockquote", notes, labels2[sources.get(e.source_id).role] + "\uFF1A" + e.quote);
     }
   }
 }
@@ -2304,67 +2533,18 @@ function inspect() {
     });
   });
 }
-var companion = "http://127.0.0.1:8784";
-var questionDraft = "";
-var disconnect = () => {
-};
+var ask = createAsk({ screen, append, action, textarea, content, actions, status, notes: byId("notes") });
 function route() {
-  disconnect();
-  if (location.hash === "#ask") return ask();
+  ask.leave();
+  if (location.pathname.endsWith("/ask.html")) return ask.open();
+  if (location.hash === "#ask" || location.hash === "#accounts") return location.replace("./ask.html" + location.hash);
   if (location.hash === "#card") return source();
   screen("\u4F60\u60F3\u505A\u4EC0\u4E48\uFF1F", "\u7528\u5E73\u65F6\u7684 AI \u804A\u5929\u5DE5\u5177\uFF0C\u628A\u5BF9\u8BDD\u505A\u6210\u77ED\u5361\uFF0C\u6216\u4E00\u8D77\u8BA8\u8BBA\u4E00\u4E2A\u95EE\u9898\u3002", true);
   action("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
     location.hash = "card";
   });
   action("\u95EE\u4E00\u5708", () => {
-    location.hash = "ask";
-  });
-}
-function ask() {
-  screen("\u60F3\u95EE\u4E09\u5BB6\u4EC0\u4E48\uFF1F", "ChatGPT\u3001Claude \u548C Gemini \u5148\u5404\u7B54\u4E00\u6B21\uFF0C\u518D\u8BFB\u5F7C\u6B64\u7684\u7B54\u6848\u3002\u6700\u540E\u7531\u4F60\u9009\u7684\u79D8\u4E66\u7528\u4E09\u53E5\u8BDD\u6536\u53E3\u3002\u8BF7\u5728\u5DF2\u767B\u5F55\u4E09\u4E2A\u5BA2\u6237\u7AEF\u7684\u7535\u8111\u4E0A\u4F7F\u7528\u3002", true);
-  const field = textarea("\u8F93\u5165\u4F60\u7684\u95EE\u9898", questionDraft);
-  field.oninput = () => {
-    questionDraft = field.value;
-  };
-  action("\u8FDE\u63A5\u672C\u673A", () => {
-    const question = field.value.trim();
-    if (!question || Array.from(question).length > 4e3) throw Error("\u8BF7\u586B\u5199 1 \u81F3 4000 \u5B57\u7684\u95EE\u9898\u3002");
-    const channel = crypto.randomUUID().replaceAll("-", "");
-    const popup = window.open(companion + "/#" + channel, "_blank");
-    screen("\u8FDE\u63A5\u672C\u673A\u52A9\u624B", "\u82E5\u65B0\u6807\u7B7E\u663E\u793A\u65E0\u6CD5\u8FDE\u63A5\uFF0C\u8BF7\u56DE\u5230\u8FD9\u91CC\uFF0C\u6309\u4E0B\u9762\u4E24\u6B65\u542F\u52A8\u52A9\u624B\u3002", true);
-    append("p", content, "\u9996\u6B21\u4F7F\u7528\uFF1A\u4E0B\u8F7D\u52A9\u624B\uFF0C\u6253\u5F00\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u7684\u547D\u4EE4\uFF08\u82E5\u4FDD\u5B58\u5230\u4E86\u522B\u5904\uFF0C\u8BF7\u66FF\u6362\u8DEF\u5F84\uFF09\u3002\u5DF2\u542F\u52A8\u8FC7\u7684\u52A9\u624B\u53EA\u9700\u4FDD\u6301\u7EC8\u7AEF\u5F00\u7740\u3002");
-    code("python3 ~/Downloads/runaway-debate.pyz");
-    append("p", content, "\u9700\u8981 macOS \u6216 Linux\u3001Python 3.9+\u3001Git\uFF0C\u4EE5\u53CA\u5DF2\u5B89\u88C5\u5E76\u767B\u5F55\u7684 codex\u3001claude\u3001agy \u547D\u4EE4\u3002");
-    const dl = append("a", actions, "\u4E0B\u8F7D\u672C\u673A\u52A9\u624B");
-    dl.href = "./runaway-debate.pyz";
-    dl.download = "runaway-debate.pyz";
-    action("\u5DF2\u542F\u52A8\uFF0C\u8FD4\u56DE\u95EE\u9898", () => {
-      disconnect();
-      ask();
-    });
-    if (!popup) {
-      status.textContent = "\u6D4F\u89C8\u5668\u62E6\u4F4F\u4E86\u65B0\u6807\u7B7E\u3002\u8BF7\u5141\u8BB8\u5F39\u7A97\uFF0C\u518D\u8FD4\u56DE\u95EE\u9898\u8FDE\u63A5\u3002";
-      return;
-    }
-    function receive2(event) {
-      if (event.origin !== companion || event.source !== popup || event.data?.channel !== channel) return;
-      if (event.data.type === "ready") popup.postMessage({ type: "question", channel, question }, companion);
-      if (event.data.type === "received") {
-        disconnect();
-        screen("\u95EE\u9898\u5DF2\u9001\u5230\u672C\u673A", "\u5728\u672C\u673A\u52A9\u624B\u6807\u7B7E\u9875\u9009\u62E9\u79D8\u4E66\u5E76\u5F00\u59CB\u8BA8\u8BBA\u3002", true);
-        action("\u56DE\u5230\u672C\u673A\u8BA8\u8BBA", () => popup.focus());
-        action("\u95EE\u53E6\u4E00\u4E2A\u95EE\u9898", () => {
-          questionDraft = "";
-          ask();
-        });
-      }
-    }
-    window.addEventListener("message", receive2);
-    disconnect = () => {
-      window.removeEventListener("message", receive2);
-      disconnect = () => {
-      };
-    };
+    location.href = "./ask.html";
   });
 }
 window.addEventListener("popstate", route);
