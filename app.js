@@ -58,7 +58,83 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u67E5\u770B\u8FDE\u63A5\u6B65\u9AA4", setup);
   }
   const fileKey = "runaway.connector.download";
+  const macKey = "runaway.mac.paired";
   function setup() {
+    if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return manual();
+    let paired = false;
+    try {
+      paired = localStorage.getItem(macKey) === "1";
+    } catch {
+    }
+    if (paired) return launchMac(true);
+    installMac();
+  }
+  function installMac() {
+    const g = show("\u8FDE\u63A5\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605", "\u5728 Mac \u4E0A\u6DFB\u52A0\u4E00\u6B21\u5FEB\u6377\u6307\u4EE4\uFF0C\u4EE5\u540E\u5C31\u80FD\u4ECE\u8FD9\u91CC\u542F\u52A8\u3002\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\uFF0C\u65E0\u9700 API key\u3002");
+    const list = append2("ol", content2);
+    list.className = "launchSteps";
+    append2("li", list, "\u4E0B\u8F7D\u540E\uFF0C\u6253\u5F00 Chrome \u4E0B\u8F7D\u5217\u8868\u4E2D\u7684 RunAWay.shortcut\u3002");
+    append2("li", list, "\u67E5\u770B\u5185\u5BB9\uFF0C\u4FDD\u7559\u540D\u79F0 RunAWay\uFF0C\u70B9\u300C\u6DFB\u52A0\u5FEB\u6377\u6307\u4EE4\u300D\uFF0C\u518D\u56DE\u5230\u672C\u9875\u3002");
+    const link2 = append2("a", actions2, "\u4E0B\u8F7D Mac \u5FEB\u6377\u6307\u4EE4");
+    link2.href = "./RunAWay.shortcut";
+    link2.download = "RunAWay.shortcut";
+    link2.onclick = () => setTimeout(() => {
+      if (g === generation) launchMac(false);
+    }, 0);
+    action2("\u5DF2\u6709\u52A9\u624B\u6216\u5176\u4ED6\u65B9\u5F0F", optionsMac);
+    append2("p", notes, "\u9700\u5141\u8BB8\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u8FD0\u884C\u811A\u672C\uFF0C\u5E76\u5177\u5907 Python 3.9+\u3001Git \u548C\u4E09\u5BB6\u5B98\u65B9\u547D\u4EE4\u884C\u5BA2\u6237\u7AEF\u3002\u542F\u52A8\u6307\u4EE4\u4F1A\u4ECE\u5B98\u7F51\u53D6\u56DE\u52A9\u624B\uFF0C\u6838\u5BF9\u7248\u672C\u540E\u4EC5\u5728\u672C\u673A\u8FD0\u884C\u3002");
+  }
+  function launchMac(returning) {
+    const g = show(returning ? "\u542F\u52A8\u672C\u673A\u52A9\u624B" : "\u6DFB\u52A0\u540E\uFF0C\u542F\u52A8\u52A9\u624B", returning ? "\u5DF2\u5728\u8FD0\u884C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u9996\u6B21\u542F\u52A8\u540E\u53EF\u5728 Mac \u83DC\u5355\u680F\u505C\u6B62\u3002" : "\u6253\u5F00\u521A\u4E0B\u8F7D\u7684 RunAWay.shortcut\uFF0C\u70B9\u300C\u6DFB\u52A0\u5FEB\u6377\u6307\u4EE4\u300D\u3002\u56DE\u5230\u8FD9\u91CC\u542F\u52A8\uFF0C\u6309\u63D0\u793A\u5141\u8BB8 Chrome \u6253\u5F00\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u3002");
+    const link2 = append2("a", actions2, "\u542F\u52A8 RunAWay");
+    link2.href = "shortcuts://run-shortcut?name=RunAWay";
+    link2.onclick = () => setTimeout(() => {
+      if (g === generation) waitMac();
+    }, 0);
+    action2("\u5DF2\u6709\u52A9\u624B\u6216\u5176\u4ED6\u65B9\u5F0F", optionsMac);
+    append2("p", notes, "\u82E5\u7CFB\u7EDF\u63D0\u793A\u811A\u672C\u5DF2\u505C\u7528\uFF0C\u53EF\u5728\u300C\u5FEB\u6377\u6307\u4EE4 \u2192 \u8BBE\u7F6E \u2192 \u9AD8\u7EA7\u300D\u67E5\u770B\u6743\u9650\u3002\u8BE5\u6743\u9650\u5F71\u54CD\u6240\u6709\u5FEB\u6377\u6307\u4EE4\u3002\u4E5F\u53EF\u4FDD\u7559\u8BBE\u7F6E\uFF0C\u9009\u62E9\u5176\u4ED6\u65B9\u5F0F\u3002");
+  }
+  function optionsMac() {
+    show("\u9009\u62E9\u8FDE\u63A5\u65B9\u5F0F", "\u5982\u679C\u672C\u673A\u52A9\u624B\u5DF2\u7ECF\u8FD0\u884C\uFF0C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u82E5\u4FDD\u7559\u811A\u672C\u505C\u7528\u8BBE\u7F6E\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u542F\u52A8\u3002");
+    action2("\u52A9\u624B\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => pair());
+    action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", manual);
+  }
+  function waitMac() {
+    const g = show("\u7B49\u5F85\u672C\u673A\u52A9\u624B", "\u8BF7\u5728\u7CFB\u7EDF\u63D0\u793A\u4E2D\u786E\u8BA4\u8FD0\u884C\uFF0C\u518D\u56DE\u5230 Chrome\u3002\u5982\u6709\u63D0\u793A\uFF0C\u8BF7\u5141\u8BB8\u5B98\u7F51\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002");
+    append2("p", notes, "\u8FD0\u884C\u671F\u95F4\u53EF\u5728 Mac \u83DC\u5355\u680F\u505C\u6B62\u5FEB\u6377\u6307\u4EE4\u3002\u4E94\u5206\u949F\u672A\u914D\u5BF9\u4F1A\u81EA\u52A8\u7ED3\u675F\u3002");
+    action2("\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => pair("mac"));
+    action2("\u9047\u5230\u95EE\u9898", () => {
+      show("\u52A9\u624B\u6CA1\u6709\u542F\u52A8\uFF1F", "\u5728\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u4E2D\u67E5\u627E RunAWay\u3002\u82E5\u63D0\u793A\u811A\u672C\u5DF2\u505C\u7528\uFF0C\u76F8\u5173\u6743\u9650\u5728\u300C\u5FEB\u6377\u6307\u4EE4 \u2192 \u8BBE\u7F6E \u2192 \u9AD8\u7EA7\u300D\uFF0C\u4E5F\u53EF\u4EE5\u4FDD\u7559\u8BBE\u7F6E\u5E76\u6539\u7528\u624B\u52A8\u65B9\u5F0F\u3002");
+      action2("\u91CD\u65B0\u4E0B\u8F7D\u5FEB\u6377\u6307\u4EE4", installMac);
+      action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", manual);
+    });
+    let tries = 0;
+    async function poll() {
+      try {
+        const res = await fetch(base + "/v2/ready", {
+          method: "POST",
+          redirect: "error",
+          credentials: "omit",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+          signal: AbortSignal.timeout(2500)
+        });
+        if (res.ok && (await res.json()).ready === true) {
+          if (g !== generation) return;
+          show("\u52A9\u624B\u5DF2\u5C31\u7EEA", "\u4E0B\u4E00\u6B65\uFF0C\u5728\u672C\u673A\u786E\u8BA4\u8D26\u53F7\u7528\u91CF\u5E76\u9009\u62E9\u7531\u8C01\u603B\u7ED3\u3002");
+          action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair("mac"));
+          append2("p", notes, "\u5B98\u7F51\u6536\u4E0D\u5230\u4E09\u5BB6\u7684\u5BC6\u7801\u3001\u9A8C\u8BC1\u7801\u6216 API key\u3002");
+          return;
+        }
+      } catch {
+      }
+      if (g !== generation) return;
+      if (++tries < 45) timer = setTimeout(poll, 1500);
+      else status2.textContent = "\u672A\u68C0\u6D4B\u5230\u52A9\u624B\u3002\u8BF7\u68C0\u67E5\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u4E2D\u662F\u5426\u6709\u540D\u4E3A RunAWay \u7684\u6307\u4EE4\u5E76\u5DF2\u5728\u8FD0\u884C\uFF0C\u6216\u70B9\u300C\u9047\u5230\u95EE\u9898\u300D\u3002";
+    }
+    poll();
+  }
+  function manual() {
     let saved;
     try {
       saved = localStorage.getItem(fileKey);
@@ -121,8 +197,9 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       if (e.data.type === "ready-v2") popup.postMessage({ type: "pair", channel }, base);
       if (e.data.type === "ready") status2.textContent = "\u8BF7\u5173\u95ED\u65E7\u7248\u52A9\u624B\uFF0C\u4E0B\u8F7D\u5E76\u542F\u52A8\u65B0\u7248\u540E\u518D\u8FDE\u63A5\u3002";
       if (e.data.type === "paired" && valid(e.data.token)) {
-        if (suffix) try {
-          localStorage.setItem(fileKey, suffix);
+        try {
+          if (suffix === "mac") localStorage.setItem(macKey, "1");
+          else if (suffix) localStorage.setItem(fileKey, suffix);
         } catch {
         }
         sessionStorage.setItem(id, e.data.token);
@@ -175,8 +252,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         notes.replaceChildren();
         providers(states);
         if (login) {
-          status2.textContent = "\u8BF7\u5728 " + names[login] + " \u7684\u5B98\u65B9\u7A97\u53E3\u5B8C\u6210\u767B\u5F55\u3002\u82E5\u6CA1\u6709\u5F39\u51FA\u7A97\u53E3\uFF0C\u53EF\u5728\u7EC8\u7AEF\u8FD0\u884C\u4E0B\u9762\u7684\u547D\u4EE4\u3002";
-          append2("pre", content2, commands[login]);
+          status2.textContent = "\u8BF7\u5728 " + names[login] + " \u7684\u5B98\u65B9\u7A97\u53E3\u5B8C\u6210\u767B\u5F55\u3002\u5B8C\u6210\u540E\u4F1A\u81EA\u52A8\u68C0\u67E5\u3002";
           action2("\u68C0\u67E5\u767B\u5F55", () => accounts(seq));
           timer = setTimeout(() => poll().catch((e) => {
             if (g === generation) failed(e);
@@ -198,7 +274,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         }
         const name = names[key], state = states[key];
         if (state === "missing") {
-          status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key] + "\u3002\u5B89\u88C5\u540E\u91CD\u542F\u52A9\u624B\uFF0C\u518D\u56DE\u6765\u8FDE\u63A5\u3002";
+          status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key] + "\u3002\u5B89\u88C5\u540E\u8FD4\u56DE\u6B64\u5904\u91CD\u65B0\u68C0\u67E5\u3002";
           const a = append2("a", actions2, "\u5B89\u88C5 " + clients[key]);
           a.href = installs[key];
           a.target = "_blank";
