@@ -53,3 +53,7 @@ python3 -B -m runaway.end_to_end_runner --prepare --proposal /tmp/runaway-review
 ```
 
 Real execution requires independently verified authorization for that exact proposed scope. A local JSON approval receipt is bookkeeping, not a way to grant oneself permission. Previously sealed calls remain excluded; old budgets are not carried forward.
+
+### Portable evidence
+
+The public archive replaces the machine directory with `./frozen`. The verifier pins the full sanitized proposal including the original ledger ID. The original directory-dependent ID cannot be recomputed from the public copy. Only the proposal, verifier and manifest differ from the sealed archive. All 104 other members, including requests, responses and scored products, are byte-identical. The original seal is pinned in [the export script](scripts/export_portable_evidence.py), which requires a separate output file. Offline replay still checks 192 predictions and all 10 recorded executions.
