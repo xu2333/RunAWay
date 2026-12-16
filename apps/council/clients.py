@@ -18,10 +18,15 @@ def find_clients():
     return paths
 
 
-def call_subscription(clients, provider, prompt):
+def subscription_env():
     env = {k: os.environ[k] for k in ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG") if k in os.environ}
     env.update(NO_COLOR="1", CLAUDE_CODE_DISABLE_AUTO_MEMORY="1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1",
                DISABLE_AUTOUPDATER="1")
+    return env
+
+
+def call_subscription(clients, provider, prompt):
+    env = subscription_env()
     model = MODELS[provider]
     with tempfile.TemporaryDirectory(prefix="runaway-council-") as tmp:
         subprocess.run(["git", "init", "-q", tmp], check=True, env=env)

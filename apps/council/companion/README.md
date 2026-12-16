@@ -1,16 +1,23 @@
 # Ask three models from RunAWay
 
-Open [问一圈](https://zichengxu.com/#ask) on the computer where you use your subscriptions.
+Open [问一圈](https://zichengxu.com/ask.html) on your own Mac or Linux computer. The original [#ask](https://zichengxu.com/#ask) link still works.
 
-1. On macOS or Linux, install Git and Python 3.9 or later. Check that you can start and sign in to `codex`, `claude` and `agy` in your terminal. If Antigravity is installed outside PATH, set `RUNAWAY_AGY` to the executable's path.
-2. Download the [local companion](https://zichengxu.com/runaway-debate.pyz) once and run `python3 ~/Downloads/runaway-debate.pyz`. Leave this terminal open while using the site. Ctrl+C closes it.
-3. Enter your question on the site and click **连接本机**. In the local tab choose a secretary and click **开始讨论**. Expand either round below the conclusion to inspect the three replies. Refreshing this tab reads the same job.
+1. Install Git, Python 3.9+ and current versions of [Codex](https://developers.openai.com/codex/auth/), [Claude Code](https://code.claude.com/docs/en/authentication) and [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli). The commands are `codex`, `claude` and `agy`. If needed, set `RUNAWAY_AGY` to the absolute path of the executable.
+2. Download the [local connector](https://zichengxu.com/runaway-debate.pyz) and run `python3 ~/Downloads/runaway-debate.pyz`. Keep that terminal open. If you used an earlier version, stop it with Ctrl+C and replace the download.
+3. Click **连接这台电脑**. In the local confirmation tab choose your secretary. Verify your plans, turn off metered usage and automatic top-ups and then allow the connection. Allow local network access in Chrome if prompted. The page shows the next account that needs attention. Complete sign-in in the provider's own browser flow. If the browser does not open, run the suggested login command in another terminal and check again.
+4. Enter a question and click **问一圈**. The same page displays progress, the conclusion and both rounds. Refreshing checks the existing job. Use **管理连接** to disconnect or change the secretary by pairing again. Stop the connector with Ctrl+C.
 
-The question travels directly between the official browser tab and the loopback tab in a browser message. The site sends no question to GitHub Pages. The local service binds only to 127.0.0.1:8784. A local confirmation starts up to seven native CLI requests: the three independent answers in parallel, three responses in parallel after everyone has seen all first answers, then one final call to the chosen secretary with both rounds. Each call gets a fresh project and a 180-second limit. The fixed model choices are GPT-6.2 Sol, Claude Opus 5.5 and Gemini 4 Neon Medium. Your account must have access to the corresponding model. For included-only use, disable extra usage in each provider account first. No API keys are requested. The companion does not retry failed calls.
+## What leaves the computer
 
-Up to eight discussions are held in local service memory. Restarting clears them; provider clients may keep their own records. A failed round preserves earlier completed rounds. A secretary reply outside the requested three-part format is displayed with a notice. If the local page cannot open, return to the original tab, start the companion and retry the connection; your question stays in the original tab. Browsers must allow a new tab. On a phone, loopback would point to that phone; use your signed-in desktop.
+Pairing gives the website a random local capability for up to 12 hours. It is kept in tab session storage. The connector binds only to 127.0.0.1:8784. Only the exact website origin with a valid pairing can use its discussion endpoints. The card page still blocks all fetches. Questions and replies pass directly between the browser and the local process. The connector retains the most recent job for each of up to eight sessions in memory. Provider clients may keep their own records.
 
-To build from source, run `python3 apps/council/companion/build.py runaway-debate.pyz`. The browser integration test downloads the same package and exercises the actual CLI adapters with three offline executables. It checks independent inputs, peer visibility, all six inputs to the secretary, the three-line result, refresh without repeat billing and denial of a cross-origin start.
+The local process calls the user's unmodified official clients. Each provider receives the question, then all three initial answers. The secretary also receives all three responses. RunAWay never asks for a provider password, OAuth code, token or API key. The website receives coarse login states. Only the local client runs login and handles its own credentials. See [Claude Code authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance) and [Google plan settings](https://antigravity.google/docs/plans/).
+
+Each discussion starts up to seven fresh calls to GPT-6.2 Sol, Claude Opus 5.5 and Gemini 4 Neon Medium, with a 180-second limit per call. There are no automatic retries or API fallbacks. Unknown or unsupported sign-in states block submission. A supported login does not prove that the model is included, that quota remains or that paid overages are off. Check those settings in each provider account before allowing access. A failed round stops the next one. If the secretary misses the three-sentence format, the full answer appears with a notice.
+
+## Offline verification
+
+Run `python3 -B -m unittest discover -s apps/council`. From `apps/mobile`, run `npm ci`, `npm run build` and `npm test` with Chromium installed. Set `RUNAWAY_CHROME` to use an existing Chrome binary. The browser test downloads the actual connector and uses three offline executables. It exercises the account flow, blocked API authentication, denied origins, all seven inputs, refresh, duplicate prevention and revocation. This test consumes no provider quota.
 
 ### Live film-booking check
 

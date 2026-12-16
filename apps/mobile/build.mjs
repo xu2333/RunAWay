@@ -27,7 +27,13 @@ for (const [source,output] of targets) {
   const script = await readFile(path.join(root,output,'app.js'));
   const version = createHash('sha256').update(script).digest('hex').slice(0,16);
   const html = await readFile(path.join(root,source,'index.html'),'utf8');
-  await writeFile(path.join(root,output,'index.html'),html.replace('src="./app.js"',`src="./app.js?v=${version}"`));
+  const page=html.replace('src="./app.js"',`src="./app.js?v=${version}"`).replace('href="./style.css"',`href="./style.css?v=${version}"`);
+  await writeFile(path.join(root,output,'index.html'),page);
+  // Allow only the discussion page to reach the loopback connector.
+  if(source==='site')await writeFile(path.join(root,output,'ask.html'),page
+    .replace("connect-src 'none'",'connect-src http://127.0.0.1:8784')
+    .replace('RunAWay · 随身短卡与问一圈','问一圈 · RunAWay')
+    .replace('网页会在本机读取材料。','以连接本机订阅。'));
   await copyFile(path.join(root,source,'style.css'),path.join(root,output,'style.css'));
   await copyFile(path.join(root,'assets/icon.svg'),path.join(root,output,'icon.svg'));
 }

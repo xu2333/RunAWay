@@ -12,13 +12,27 @@ const site='https://zichengxu.com';
 const base='http://127.0.0.1:8784';
 const dist=new URL('../site-dist/',import.meta.url);
 // Run the downloadable app with three offline CLI fixtures. No account or model is used.
-test('website hands a question to the downloaded companion and returns seven-call debate',async t=>{
+test('pair once, sign in, ask on the website, refresh and disconnect with no replay',async t=>{
   const tmp=await mkdtemp(path.join(os.tmpdir(),'runaway-debate-test-'));
   t.after(()=>rm(tmp,{recursive:true,force:true}));
   const fake=`#!/usr/bin/env python3
 import sys,json,os
 from pathlib import Path
 name=Path(sys.argv[0]).name
+root=Path(sys.argv[0]).parent
+assert 'OPENAI_API_KEY' not in os.environ and 'ANTHROPIC_API_KEY' not in os.environ
+if sys.argv[1:]==['login','status']:
+    print('Logged in using ChatGPT' if not (root/'api').exists() else 'Logged in using an API key')
+    sys.exit(0)
+if sys.argv[1:]==['auth','status','--json']:
+    print(json.dumps(dict(loggedIn=(root/'signed').exists(),authMethod='claude.ai',apiProvider='firstParty',subscriptionType='pro',email='private@example.com')))
+    sys.exit(0)
+if sys.argv[1:]==['auth','login','--claudeai']:
+    (root/'signed').touch()
+    sys.exit(0)
+if sys.argv[1:]==['login','--status']:
+    print('Signed in as private@example.com (Google OAuth).')
+    sys.exit(0)
 prompt=sys.stdin.read() if name=='codex' else sys.argv[-1]
 data=json.loads(prompt.split('以下 JSON',1)[1].split('\\n',1)[1])
 assert data['question']=='测试讨论：保留周六还是周日？'
@@ -46,8 +60,8 @@ else:print(json.dumps(dict(status='success',response=text)))
     execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=zichengxu.com','-keyout','key.pem','-out','cert.pem'],{cwd:tmp,stdio:'ignore'});
     const web=createServer({key:await readFile(path.join(tmp,'key.pem')),cert:await readFile(path.join(tmp,'cert.pem'))},async(req,res)=>{
       const name=new URL(req.url,site).pathname.slice(1)||'index.html';
-      if(!['index.html','app.js','style.css','runaway-debate.pyz','icon.svg'].includes(name))return res.writeHead(404).end();
-      res.setHeader('Content-Type',({'index.html':'text/html','app.js':'text/javascript','style.css':'text/css','icon.svg':'image/svg+xml'})[name]||'application/octet-stream');
+      if(!['index.html','ask.html','app.js','style.css','runaway-debate.pyz','icon.svg'].includes(name))return res.writeHead(404).end();
+      res.setHeader('Content-Type',({'index.html':'text/html','ask.html':'text/html','app.js':'text/javascript','style.css':'text/css','icon.svg':'image/svg+xml'})[name]||'application/octet-stream');
       res.end(await readFile(new URL(name,dist)));
     });
     await new Promise(r=>web.listen(0,'127.0.0.1',r));
@@ -60,32 +74,52 @@ else:print(json.dumps(dict(status='success',response=text)))
   const external=[];
   ctx.on('request',req=>{if(req.url().startsWith(site))external.push(req);});
   const page=await ctx.newPage();await page.goto(site);
+  assert.ok((await page.content()).includes("connect-src 'none'"));
   await page.getByRole('button',{name:'问一圈'}).click();
   const question='测试讨论：保留周六还是周日？';
-  await page.getByRole('textbox').fill(question);
-  const first=page.waitForEvent('popup');
-  await page.getByRole('button',{name:'连接本机'}).click();
-  const unavailable=await first;await unavailable.close();
+  await page.getByRole('heading',{name:'连接三个账号'}).waitFor();
   const download=page.waitForEvent('download');
   await page.getByRole('link',{name:'下载本机助手'}).click();
   const zip=path.join(tmp,'debate.pyz');await (await download).saveAs(zip);
-  const proc=spawn('python3',['-u',zip],{cwd:tmp,env:{...process.env,PATH:tmp+':'+process.env.PATH,RUNAWAY_AGY:path.join(tmp,'agy'),OPENAI_API_KEY:'fixture'}});
+  const proc=spawn('python3',['-u',zip],{cwd:tmp,env:{...process.env,PATH:tmp+':'+process.env.PATH,RUNAWAY_AGY:path.join(tmp,'agy'),OPENAI_API_KEY:'fixture',ANTHROPIC_API_KEY:'fixture'}});
   t.after(()=>proc.kill());
   await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('companion could not start');})]);
-  await page.getByRole('button',{name:'已启动，返回问题'}).click();
-  assert.equal(await page.getByRole('textbox').inputValue(),question);
-  const opening=page.waitForEvent('popup');await page.getByRole('button',{name:'连接本机'}).click();
-  const local=await opening;await local.getByRole('heading',{name:'确认你的问题'}).waitFor({timeout:7000});
-  assert.equal(await local.locator('#question').textContent(),question);
-  assert.equal(new URL(local.url()).origin,base);assert.ok(!local.url().includes('?'));
-  const originCheck=await ctx.request.post(base+'/ask',{headers:{Origin:site,Authorization:'Bearer '+'0'.repeat(32)},data:{question,secretary:'codex'}});
-  assert.equal(originCheck.status(),403);
-  await local.getByRole('combobox').selectOption('claude');
-  await local.getByRole('button',{name:'开始讨论'}).click();
-  await local.getByRole('heading',{name:'秘书结论'}).waitFor({timeout:18000});
-  await local.reload();await local.getByRole('heading',{name:'秘书结论'}).waitFor();
-  assert.deepEqual(await local.locator('#result > p').allTextContents(),['选择周六。','理由成立。','有变化再改。']);
-  assert.deepEqual(await local.locator('summary').allTextContents(),['独立回答','回应分歧']);
+  const post=(path,origin,token,data)=>ctx.request.post(base+path,{headers:{Origin:origin,Authorization:'Bearer '+token},data});
+  assert.equal((await post('/pair',site,'',{secretary:'codex',includedOnly:true})).status(),403);
+  assert.equal((await post('/v2/ask',site,'0'.repeat(64),{question,seq:1})).status(),403);
+  const opening=page.waitForEvent('popup');
+  await page.getByRole('button',{name:'连接这台电脑'}).click();
+  const local=await opening;
+  await local.getByRole('combobox').selectOption('claude',{timeout:5000});
+  assert.equal(new URL(local.url()).origin,base);
+  await local.getByRole('button',{name:/允许连接/}).click();
+  await page.getByRole('button',{name:'打开 Claude 官方登录'}).click({timeout:10000});
+  await page.getByRole('textbox').waitFor({timeout:10000});
+  assert.equal(await page.locator('.providers .ready').count(),3);
+  assert.ok(!(await page.content()).includes('private@example'));
+  const token=await page.evaluate(()=>sessionStorage.getItem('runaway.pair.v2'));
+  assert.match(token,/^[a-f0-9]{64}$/);
+  assert.equal((await post('/v2/ask','https://other.example',token,{question,seq:1})).status(),403);
+  assert.equal((await post('/v2/login',site,token,{provider:'arbitrary'})).status(),400);
+  await writeFile(path.join(tmp,'api'),'');
+  assert.equal((await post('/v2/ask',site,token,{question,seq:1})).status(),409);
+  await rm(path.join(tmp,'api'));
+  await assert.rejects(readFile(path.join(tmp,'calls')),e=>e.code==='ENOENT');
+  await page.getByRole('textbox').fill(question);
+  await page.getByRole('button',{name:'问一圈'}).click();
+  await page.getByRole('heading',{name:'秘书结论'}).waitFor({timeout:18000});
+  assert.equal(page.url(),site+'/ask.html');
+  assert.equal((await post('/v2/ask',site,token,{question,seq:1})).status(),400);
+  await page.reload();await page.getByRole('heading',{name:'秘书结论'}).waitFor();
+  assert.deepEqual(await page.locator('.conclusion').allTextContents(),['选择周六。','理由成立。','有变化再改。']);
+  assert.deepEqual(await page.locator('summary').allTextContents(),['独立回答','回应分歧']);
+  await page.getByRole('button',{name:'再问一个问题'}).click();
+  await page.getByText('管理连接').click();
+  await page.getByRole('button',{name:'断开本机'}).click();
+  await page.getByRole('heading',{name:'连接三个账号'}).waitFor();
+  assert.equal((await post('/v2/status',site,token,{})).status(),403);
   assert.deepEqual((await readFile(path.join(tmp,'calls'),'utf8')).trim().split('\n').sort(),['agy','agy','claude','claude','claude','codex','codex']);
+  await page.goto(site+'/#ask');
+  await page.waitForURL(site+'/ask.html#ask');
   assert.ok(external.every(r=> r.method()==='GET' && !decodeURI(r.url()).includes(question) && !r.postData()));
 });

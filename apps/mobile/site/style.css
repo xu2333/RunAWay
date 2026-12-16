@@ -2,3 +2,18 @@
 *{box-sizing:border-box}body{margin:0}header,main{max-width:37rem;margin:auto}header{padding:1.4rem 1.25rem;font-weight:750;letter-spacing:-.05em;font-size:1.35rem}main{padding:clamp(1.4rem,5vw,3rem) 1.25rem}h1{font-size:clamp(1.65rem,4vw,2.35rem);line-height:1.17;margin:1rem 0 .65rem}h1:focus{outline:none}#hint,#status{color:#495e55}textarea,select{width:100%;padding:.9rem;border:1px solid #a5b4a9;border-radius:.8rem;background:white;color:inherit;font:inherit}textarea{min-height:9rem;resize:vertical}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:#fffdf7;border:1px solid #d7ddd2;border-radius:.8rem;padding:1rem}#actions{display:grid;gap:.65rem;margin:1rem 0}button,a{display:block;font:inherit;font-weight:650;text-align:center;text-decoration:none;color:#234235;background:transparent;border:1px solid #9eafa2;border-radius:.8rem;padding:.7rem 1rem;cursor:pointer}#actions>:first-child{background:#345c48;border-color:#345c48;color:white}:focus-visible{outline:3px solid #347ca5;outline-offset:3px}button:disabled{opacity:.6}input[hidden]{display:none}
 .excerpt{max-height:8rem;overflow:auto;font-size:.94rem}
 aside h2{font-size:1.15rem;margin-top:2rem}blockquote{margin:.4rem 0;padding-left:.9rem;border-left:2px solid #a5b4a9;color:#495e55;white-space:pre-wrap;overflow-wrap:anywhere}
+.providers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:1.45rem 0 1rem}
+.providers>div{display:grid;gap:.2rem;background:#fffdf7;border:1px solid #d7ddd2;border-radius:.9rem;padding:.8rem .9rem}
+.providers span{color:#77542e;font-size:.84rem}
+.providers span:before{content:"";display:inline-block;border-radius:100%;width:.47rem;height:.47rem;background:currentColor;margin:0 .4rem .08rem 0}
+.providers .ready span{color:#287249}
+.providers .pending span,#notes>p{color:#566b61}
+#notes>p,.manage{font-size:.88rem}
+.manage{padding:0;text-align:left;text-decoration:underline;border:0;width:fit-content}
+details{border-top:1px solid #c9d5cc;padding:.9rem 0}
+summary{cursor:pointer;font-weight:650}
+details p,.conclusion{white-space:pre-wrap;overflow-wrap:anywhere}
+.conclusion{font-size:1.1rem}
+@media(max-width:420px){.providers>div{padding:.6rem .45rem}.providers strong{font-size:.9rem}.providers span{font-size:.77rem}}
+
+.manage[hidden]{display:none}
