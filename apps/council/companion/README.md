@@ -2,6 +2,8 @@
 
 Open [问一圈](https://zichengxu.com/ask.html) on your own Mac or Linux computer. The original [#ask](https://zichengxu.com/#ask) link still works.
 
+If you already have the [local Mac helper](desktop/README.md), open it and [connect it here](https://zichengxu.com/ask.html?mac=1). Skip directly to step 3. The following setup is for the shortcut and manual versions.
+
 1. Install Git, Python 3.9+ and current versions of [Codex](https://developers.openai.com/codex/auth/), [Claude Code](https://code.claude.com/docs/en/authentication) and [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli). The commands are `codex`, `claude` and `agy`. If needed, set `RUNAWAY_AGY` to the absolute path of the executable.
 2. On a Mac, click **下载 Mac 快捷指令**, open the file in Chrome downloads and review it before adding it under the name RunAWay. Return to Chrome and click **启动 RunAWay**. Confirm the system prompt and return to the tab. Shortcuts needs permission to [run scripts](https://support.apple.com/guide/shortcuts-mac/advanced-shortcuts-settings-apdfeb05586f/mac). The website cannot grant this permission or install clients. Only use a shortcut you trust. A shortcut session ends after the last disconnect or five minutes without a first pairing. You can also stop it in the menu bar.
 
@@ -11,7 +13,7 @@ Open [问一圈](https://zichengxu.com/ask.html) on your own Mac or Linux comput
 
 ## What leaves the computer
 
-Pairing gives the website a random local capability for up to 12 hours. It is kept in tab session storage. The connector binds only to 127.0.0.1:8784. Only the exact website origin with a valid pairing can use its discussion endpoints. The card page still blocks all fetches. Questions and replies pass directly between the browser and the local process. The connector retains the most recent job for each of up to eight sessions in memory. Provider clients may keep their own records.
+Pairing gives the website a random local capability for up to 12 hours. It is kept in tab session storage. The connector binds only to 127.0.0.1 on port 8784 for the manual and shortcut versions or 8785 for the Mac app. Only the exact website origin with a valid pairing can use its discussion endpoints. The card page still blocks all fetches. Questions and replies pass directly between the browser and the local process. The connector retains the most recent job for each of up to eight sessions in memory. Provider clients may keep their own records.
 
 The local process calls the user's unmodified official clients. Each provider receives the question, then all three initial answers. The secretary also receives all three responses. RunAWay never asks for a provider password, OAuth code, token or API key. The website receives coarse login states. Only the local client runs login and handles its own credentials. See [Claude Code authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance) and [Google plan settings](https://antigravity.google/docs/plans/).
 

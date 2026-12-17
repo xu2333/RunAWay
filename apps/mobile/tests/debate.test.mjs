@@ -190,6 +190,27 @@ else:print(json.dumps(dict(status='success',response=text)))
   await mac.getByRole('button',{name:'断开本机'}).click();
   await mac.getByRole('link',{name:'启动 RunAWay'}).waitFor();
   assert.equal(await mac.locator('pre').count(),0);
+  if(!process.env.RUNAWAY_LIVE_SITE){
+    const desktopRequests=[];
+    await mac.route('http://127.0.0.1:8785/**',route=>{
+      desktopRequests.push(new URL(route.request().url()).pathname);
+      return route.abort('accessdenied');
+    });
+    await mac.getByRole('button',{name:'已有助手或其他方式'}).click();
+    await mac.getByRole('heading',{name:'没有连上 Mac 助手'}).waitFor();
+    assert.deepEqual(desktopRequests,['/v2/ready']);
+    await mac.getByRole('button',{name:'使用快捷指令或手动助手'}).click();
+    await mac.getByRole('button',{name:'手动启动助手'}).waitFor();
+  }
+  await mac.goto(site+'/ask.html?mac=1');
+  await mac.getByRole('heading',{name:'连接 Mac 助手'}).waitFor();
+  assert.equal(await mac.locator('pre').count(),0);
+  assert.equal(await mac.locator('#actions > *').count(),2);
+  assert.equal(await mac.evaluate(()=>sessionStorage.getItem('runaway.desktop.pair.v2')),null);
+  assert.ok(await mac.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await mac.getByRole('button',{name:'遇到问题'}).click();
+  await mac.getByRole('button',{name:'其他方式'}).click();
+  await mac.waitForURL(site+'/ask.html?manual=1');
   await mac.close();
   assert.deepEqual((await readFile(path.join(tmp,'calls'),'utf8')).trim().split('\n').sort(),['agy','agy','claude','claude','claude','codex','codex']);
   await page.goto(site+'/#ask');

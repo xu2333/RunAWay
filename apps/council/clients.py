@@ -29,7 +29,12 @@ def call_subscription(clients, provider, prompt):
     env = subscription_env()
     model = MODELS[provider]
     with tempfile.TemporaryDirectory(prefix="runaway-council-") as tmp:
-        subprocess.run(["git", "init", "-q", tmp], check=True, env=env)
+        # A clean, empty workspace. Invoking /usr/bin/git here would prompt
+        # for Xcode Command Line Tools on an otherwise stock Mac.
+        git = Path(tmp) / ".git"
+        (git / "objects").mkdir(parents=True)
+        (git / "refs/heads").mkdir(parents=True)
+        (git / "HEAD").write_text("ref: refs/heads/main\n", encoding="ascii")
         final = Path(tmp) / "final.txt"
         if provider == "codex":
             args = ["exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check", "-m", model,

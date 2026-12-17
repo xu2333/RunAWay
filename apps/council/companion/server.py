@@ -82,15 +82,19 @@ class Sessions:
         Thread(target=work, daemon=True).start()
 
 
-def serve(sessions=None):
+def serve(sessions=None, *, client_paths=None, desktop=False):
     sessions = sessions or Sessions()
+
+    port = 8785 if desktop else PORT
+    host = f"127.0.0.1:{port}" if desktop else HOST
+    local = "http://" + host
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
 
         def website(self):
-            return self.headers.get("Host") == HOST and self.headers.get("Origin") == SITE and self.path in ROUTES
+            return self.headers.get("Host") == host and self.headers.get("Origin") == SITE and self.path in ROUTES
 
         def reply(self, status, value, mime="application/json"):
             body = value if isinstance(value, bytes) else json.dumps(value, ensure_ascii=False).encode()
@@ -115,13 +119,13 @@ def serve(sessions=None):
             self.reply(200 if allowed else 403, {})
 
         def do_GET(self):
-            if self.headers.get("Host") != HOST or self.path not in ASSETS:
+            if self.headers.get("Host") != host or self.path not in ASSETS:
                 return self.reply(404, {})
             name, mime = ASSETS[self.path]
             self.reply(200, get_data("ui", name), mime)
 
         def do_POST(self):
-            pairing = self.path == "/pair" and self.headers.get("Host") == HOST and self.headers.get("Origin") == LOCAL
+            pairing = self.path == "/pair" and self.headers.get("Host") == host and self.headers.get("Origin") == local
             if not pairing and not self.website():
                 return self.reply(403, {})
             try:
@@ -153,7 +157,7 @@ def serve(sessions=None):
                         return self.reply(200, {})
                     if self.path == "/v2/status":
                         return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"]))
-                paths = accounts.clients()
+                paths = accounts.clients() if client_paths is None else client_paths
                 if self.path == "/v2/accounts":
                     # A login may finish while the three probes run. If it was active
                     # at either end, the page must poll once more for a fresh snapshot.
@@ -182,7 +186,7 @@ def serve(sessions=None):
             except (TypeError, ValueError, RecursionError) as err:
                 self.reply(400, {"error": str(err) if type(err) is ValueError and err.args else "请求无效。"})
 
-    return ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
 def main():

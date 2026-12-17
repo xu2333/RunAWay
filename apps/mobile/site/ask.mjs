@@ -1,14 +1,21 @@
 // The website receives a short-lived local session capability, never provider credentials.
-const base='http://127.0.0.1:8784';
+
+const macBundle=RUNAWAY_MAC_BUNDLE;
 const names={codex:'ChatGPT',claude:'Claude',antigravity:'Gemini'};
 const labels={ready:'已登录',signedOut:'待登录',unknown:'无法核实',unsupported:'请检查计费方式',missing:'未安装'};
 const installs={codex:'https://developers.openai.com/codex/cli/',claude:'https://code.claude.com/docs/en/quickstart',antigravity:'https://antigravity.google/docs/install/?tab=cli'};
 const clients={codex:'Codex CLI',claude:'Claude Code',antigravity:'Antigravity CLI'};
 const commands={codex:'codex login',claude:'claude auth login --claudeai',antigravity:'agy login'};
-const id='runaway.pair.v2';
+
 const valid=t=>typeof t==='string'&&/^[0-9a-f]{64}$/.test(t);
 
 export function createAsk({screen,append,action,textarea,content,actions,status,notes}){
+  let desktop,base,id;
+  function selectHelper(){
+    desktop=location.search==='?mac=1';
+    base=desktop?'http://127.0.0.1:8785':'http://127.0.0.1:8784';
+    id=desktop?'runaway.desktop.pair.v2':'runaway.pair.v2';
+  }
   let draft='',generation=0,timer,detach=()=>{};
   function leave(){
     generation++;clearTimeout(timer);detach();detach=()=>{};
@@ -35,8 +42,46 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   // Store only the random basename suffix. Never paste arbitrary storage into a command.
   const fileKey='runaway.connector.download';
   const macKey='runaway.mac.paired';
-  function setup(){
+  function desktopSteps(){
+    show('连接 Mac 助手','打开 RunAWay，等窗口显示「助手已就绪」再连接。首次打开时请点「下载并继续」。');
+    append('p',content,'如果 Chrome 询问是否允许访问本地网络，请点「允许」。随后在本机确认订阅，已登录的账号会自动跳过。');
+    action('连接这台电脑',()=>pair('desktop'));
+    action('遇到问题',()=>{
+      show('检查本机助手','请保持 RunAWay 窗口打开，允许 Chrome 连接本地网络。下载中断可在助手里点「重试」。');
+      action('返回连接',desktopSteps);
+      action('其他方式',()=>location.assign('./ask.html?manual=1'));
+    });
+    append('p',notes,'请在三家官方页面完成登录。官网不接收密码、验证码或 API key。');
+  }
+  function downloadDesktop(){
+    show('让三个 AI 一起回答','下载一次 Mac 助手。用你自己的 ChatGPT、Claude 和 Gemini 订阅，无需 API key。');
+    const list=append('ol',content);list.className='launchSteps';
+    append('li',list,'打开下载的压缩包，把 RunAWay 拖到「应用程序」并打开。');
+    append('li',list,'点「下载并继续」。助手会自动准备三家官方客户端。');
+    const g=generation;
+    const link=append('a',actions,'下载 Mac 助手');
+    link.href='./'+macBundle;link.download=macBundle;
+    // A navigation here can cancel a download still in flight in Chrome.
+    link.onclick=()=>setTimeout(()=>{
+      if(g!==generation)return;
+      history.replaceState(null,'','./ask.html?mac=1');
+      selectHelper();desktopSteps();
+    },0);
+    action('已经安装',()=>location.assign('./ask.html?mac=1'));
+    append('p',notes,'适用于 Apple 芯片 Mac，请留出 1.5 GB 空间。无需终端或快捷指令。');
+  }
+  async function architecture(){
+    try{return (await navigator.userAgentData?.getHighEntropyValues(['architecture']))?.architecture;}
+    catch{return undefined;}
+  }
+  async function setup(){
+    if(desktop)return desktopSteps();
+    try{
+      if(!location.search && localStorage.getItem('runaway.desktop.paired')==='1')
+        return location.replace('./ask.html?mac=1');
+    }catch{}
     if(!/Mac/.test(navigator.platform)||navigator.maxTouchPoints>1)return manual();
+    if(macBundle && location.search!=='?manual=1' && (await architecture())==='arm')return downloadDesktop();
     let paired=false;
     try{paired=localStorage.getItem(macKey)==='1';}catch{}
     if(paired)return launchMac(true);
@@ -63,7 +108,21 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     action('已有助手或其他方式',optionsMac);
     append('p',notes,'若系统提示脚本已停用，可在「快捷指令 → 设置 → 高级」查看权限。该权限影响所有快捷指令。也可保留设置，选择其他方式。');
   }
-  function optionsMac(){
+  async function optionsMac(){
+    // Probe only after the visitor chooses an existing helper. No token or account lookup.
+    const g=show('正在查找助手','如 Chrome 询问是否允许访问本地网络，请点「允许」。这里只检查本机助手是否已打开。');
+    action('使用快捷指令或手动助手',legacyOptions);
+    try{
+      const r=await fetch('http://127.0.0.1:8785/v2/ready',{method:'POST',redirect:'error',credentials:'omit',
+        headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(25000)});
+      if(r.ok && (await r.json()).ready===true && g===generation)return location.assign('./ask.html?mac=1');
+    }catch{}
+    if(g!==generation)return;
+    show('没有连上 Mac 助手','请打开 RunAWay。若刚才点了拒绝，请在 Chrome 地址栏左侧的网站设置中允许本地网络访问，再试一次。');
+    action('重新检查',optionsMac);
+    action('使用快捷指令或手动助手',legacyOptions);
+  }
+  function legacyOptions(){
     show('选择连接方式','如果本机助手已经运行，可以直接连接。若保留脚本停用设置，也可以手动启动。');
     action('助手已启动，直接连接',()=>pair());
     action('手动启动助手',manual);
@@ -148,8 +207,10 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       if(e.data.type==='ready')status.textContent='请关闭旧版助手，下载并启动新版后再连接。';
       if(e.data.type==='paired'&&valid(e.data.token)){
         try{
+          if(suffix==='desktop')localStorage.setItem('runaway.desktop.paired','1');
+          else localStorage.removeItem('runaway.desktop.paired');
           if(suffix==='mac')localStorage.setItem(macKey,'1');
-          else if(suffix)localStorage.setItem(fileKey,suffix);
+          else if(suffix && suffix!=='desktop')localStorage.setItem(fileKey,suffix);
         }catch{}
         sessionStorage.setItem(id,e.data.token);open();
       }
@@ -166,6 +227,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     }
   }
   async function open(){
+    selectHelper();
     if(window.top!==window.self||location.origin!=='https://zichengxu.com'){
       show('请打开官网','本机订阅只向官网的独立标签页开放。');
       const link=append('a',actions,'在官网问一圈');link.href='https://zichengxu.com/#ask';link.target='_blank';link.rel='noopener noreferrer';return;
@@ -189,6 +251,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         if(!key && !login && location.hash!=='#accounts')return compose(seq,states,secretary);
         content.replaceChildren();actions.replaceChildren();notes.replaceChildren();
         providers(states);
+        document.getElementById('hint').textContent='用自己的订阅登录，无需 API key。';
         if(login){
           status.textContent='请在 '+names[login]+' 的官方窗口完成登录。完成后会自动检查。';
           action('检查登录',()=>accounts(seq));
@@ -202,7 +265,9 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
           return;
         }
         const name=names[key], state=states[key];
-        if(state==='missing'){
+        if(desktop && state==='missing'){
+          status.textContent='请重新打开 Mac 助手，让它检查并修复客户端。';
+        }else if(state==='missing'){
           status.textContent='要连接 '+name+'，请安装 '+clients[key]+'。安装后返回此处重新检查。';
           const a=append('a',actions,'安装 '+clients[key]);a.href=installs[key];a.target='_blank';a.rel='noopener noreferrer';
         }else if(state==='signedOut'){
@@ -212,8 +277,11 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
           status.textContent='无法确认 '+name+' 使用兼容的订阅登录。请在官方客户端检查账号和计费方式。';
         }
         if(state!=='missing' && (failedLogin===key || state==='unknown'||state==='unsupported')){
-          append('p',notes,'也可以在终端完成官方登录，再检查状态。');
-          append('pre',notes,commands[key]);
+          if(desktop)append('p',notes,'请确认所选账号可用，完成官方浏览器授权后点「重新检查」。');
+          else{
+            append('p',notes,'也可以在终端完成官方登录，再检查状态。');
+            append('pre',notes,commands[key]);
+          }
         }
         action('重新检查',()=>accounts(seq));
       };
