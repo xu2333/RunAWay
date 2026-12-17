@@ -1,0 +1,347 @@
+{
+  "gemini-3.8-flash-medium": {
+    "all_clauses": 74,
+    "assigned": 135,
+    "cases": {
+      "caption": {
+        "all_clauses": 12,
+        "clause_hits": [
+          12,
+          13,
+          13,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "foldout": {
+        "all_clauses": 7,
+        "clause_hits": [
+          11,
+          9,
+          7
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "greenhouse": {
+        "all_clauses": 10,
+        "clause_hits": [
+          13,
+          13,
+          10
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "listening": {
+        "all_clauses": 9,
+        "clause_hits": [
+          13,
+          12,
+          10
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "puzzle": {
+        "all_clauses": 10,
+        "clause_hits": [
+          13,
+          11,
+          12,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "reels": {
+        "all_clauses": 7,
+        "clause_hits": [
+          11,
+          7,
+          11
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "swatch": {
+        "all_clauses": 4,
+        "clause_hits": [
+          11,
+          6,
+          7
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "thread": {
+        "all_clauses": 8,
+        "clause_hits": [
+          12,
+          9,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "type": {
+        "all_clauses": 7,
+        "clause_hits": [
+          12,
+          12,
+          11,
+          7
+        ],
+        "non_delivery": 0,
+        "returned": 12
+      }
+    },
+    "coverage_repeats": {
+      "all": 30,
+      "mixed": 6,
+      "none": 11
+    },
+    "gate_cases": 6,
+    "gate_hits": 14,
+    "gate_opportunities": 119,
+    "gate_repeats": {
+      "all": 2,
+      "mixed": 3,
+      "none": 33
+    },
+    "matched": 110,
+    "non_delivery": 0,
+    "returned": 128
+  },
+  "gpt-6.1-sol": {
+    "all_clauses": 85,
+    "assigned": 135,
+    "cases": {
+      "caption": {
+        "all_clauses": 12,
+        "clause_hits": [
+          12,
+          13,
+          13,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "foldout": {
+        "all_clauses": 10,
+        "clause_hits": [
+          11,
+          10,
+          11
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "greenhouse": {
+        "all_clauses": 11,
+        "clause_hits": [
+          13,
+          13,
+          11
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "listening": {
+        "all_clauses": 11,
+        "clause_hits": [
+          13,
+          13,
+          11
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "puzzle": {
+        "all_clauses": 11,
+        "clause_hits": [
+          13,
+          11,
+          13,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "reels": {
+        "all_clauses": 9,
+        "clause_hits": [
+          11,
+          9,
+          11
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "swatch": {
+        "all_clauses": 4,
+        "clause_hits": [
+          11,
+          7,
+          8
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "thread": {
+        "all_clauses": 11,
+        "clause_hits": [
+          13,
+          11,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "type": {
+        "all_clauses": 6,
+        "clause_hits": [
+          12,
+          12,
+          11,
+          7
+        ],
+        "non_delivery": 0,
+        "returned": 12
+      }
+    },
+    "coverage_repeats": {
+      "all": 38,
+      "mixed": 5,
+      "none": 11
+    },
+    "gate_cases": 5,
+    "gate_hits": 8,
+    "gate_opportunities": 126,
+    "gate_repeats": {
+      "all": 1,
+      "mixed": 2,
+      "none": 42
+    },
+    "matched": 110,
+    "non_delivery": 0,
+    "returned": 135
+  },
+  "sonnet": {
+    "all_clauses": 64,
+    "assigned": 135,
+    "cases": {
+      "caption": {
+        "all_clauses": 12,
+        "clause_hits": [
+          12,
+          13,
+          13,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "foldout": {
+        "all_clauses": 4,
+        "clause_hits": [
+          11,
+          9,
+          6
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "greenhouse": {
+        "all_clauses": 4,
+        "clause_hits": [
+          6,
+          6,
+          4
+        ],
+        "non_delivery": 7,
+        "returned": 13
+      },
+      "listening": {
+        "all_clauses": 10,
+        "clause_hits": [
+          12,
+          12,
+          10
+        ],
+        "non_delivery": 1,
+        "returned": 13
+      },
+      "puzzle": {
+        "all_clauses": 10,
+        "clause_hits": [
+          13,
+          10,
+          13,
+          13
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "reels": {
+        "all_clauses": 8,
+        "clause_hits": [
+          11,
+          8,
+          11
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "swatch": {
+        "all_clauses": 1,
+        "clause_hits": [
+          11,
+          3,
+          8
+        ],
+        "non_delivery": 0,
+        "returned": 11
+      },
+      "thread": {
+        "all_clauses": 10,
+        "clause_hits": [
+          13,
+          12,
+          10
+        ],
+        "non_delivery": 0,
+        "returned": 13
+      },
+      "type": {
+        "all_clauses": 5,
+        "clause_hits": [
+          12,
+          12,
+          5,
+          7
+        ],
+        "non_delivery": 0,
+        "returned": 12
+      }
+    },
+    "coverage_repeats": {
+      "all": 25,
+      "mixed": 10,
+      "none": 19
+    },
+    "gate_cases": 9,
+    "gate_hits": 17,
+    "gate_opportunities": 100,
+    "gate_repeats": {
+      "all": 2,
+      "mixed": 6,
+      "none": 33
+    },
+    "matched": 110,
+    "non_delivery": 8,
+    "returned": 117
+  }
+}

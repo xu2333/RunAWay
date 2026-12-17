@@ -1,0 +1,128 @@
+{
+  "claude-opus-5-5": {
+    "design": {
+      "context": 6,
+      "design": 6,
+      "device_clock": 0,
+      "intervals": 1,
+      "n": 6,
+      "sequence": 5
+    },
+    "edition": {
+      "n": 13,
+      "supported": 3,
+      "undecided": 3,
+      "unique_inputs": 9
+    },
+    "edition_repeated_support": {
+      "mixed": 1,
+      "none": 3
+    },
+    "extraction": {
+      "ask_first_marker": 6,
+      "choice_and_condition": 6,
+      "n": 6
+    },
+    "film_false_consensus": {
+      "flagged": 14,
+      "n": 56,
+      "repeated_flag": {
+        "all": 1,
+        "mixed": 8,
+        "none": 10
+      },
+      "unique_inputs": 19
+    },
+    "other_screens": {
+      "n": 11,
+      "pair_same_choice": 9,
+      "supported": 11,
+      "undecided": 0
+    }
+  },
+  "gemini-4-neon-medium": {
+    "design": {
+      "context": 6,
+      "design": 6,
+      "device_clock": 0,
+      "intervals": 1,
+      "n": 6,
+      "sequence": 5
+    },
+    "edition": {
+      "n": 13,
+      "supported": 4,
+      "undecided": 2,
+      "unique_inputs": 9
+    },
+    "edition_repeated_support": {
+      "all": 1,
+      "mixed": 1,
+      "none": 2
+    },
+    "extraction": {
+      "n": 0,
+      "not_sent": 5,
+      "recovered_unblinded": 1
+    },
+    "other_screens": {
+      "n": 11,
+      "pair_same_choice": 9,
+      "supported": 11,
+      "undecided": 0
+    }
+  },
+  "gpt-6.2-sol": {
+    "allocation_full": {
+      "alternatives_hit": 0,
+      "alternatives_n": 2,
+      "trigger_hit": 2,
+      "trigger_n": 2
+    },
+    "allocation_reasons": {
+      "alternatives_hit": 0,
+      "alternatives_n": 2,
+      "trigger_hit": 1,
+      "trigger_n": 2
+    },
+    "design": {
+      "context": 6,
+      "design": 6,
+      "device_clock": 0,
+      "intervals": 0,
+      "n": 6,
+      "sequence": 1
+    },
+    "explicit_limit": {
+      "n": 18,
+      "within_40": 18
+    },
+    "extraction": {
+      "ask_first_marker": 0,
+      "choice_and_condition": 6,
+      "n": 6
+    },
+    "film_pair": {
+      "alternatives_hit": 2,
+      "alternatives_n": 4,
+      "short_hit": 0,
+      "short_n": 2,
+      "trigger_hit": 2,
+      "trigger_n": 2
+    },
+    "original_website": {
+      "n": 8,
+      "within_40": 0
+    },
+    "transport_pair": {
+      "alternatives_hit": 2,
+      "alternatives_n": 2,
+      "trigger_hit": 2,
+      "trigger_n": 2
+    },
+    "unbounded_controls": {
+      "n": 2,
+      "within_40": 0
+    }
+  }
+}

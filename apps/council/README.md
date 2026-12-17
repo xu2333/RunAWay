@@ -1,5 +1,7 @@
 # Ask around, local prototype
 
+See the [offline model profiles and proposed secretary checks](profiles/README.md) for evidence from previous trials.
+
 For visitor questions and peer responses, see the [desktop companion](companion/README.md). The original fixed-case comparison below is preserved for replay.
 
 Run `python3 apps/council/serve.py`, then open `http://127.0.0.1:8774/`. The default rehearsal runs the full comparison with four scripted replies. Read the two anonymous conclusions, then reveal each method and both advisers' full texts. The rehearsal is synthetic, with zero subscription or API calls.
