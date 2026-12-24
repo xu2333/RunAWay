@@ -1,5 +1,7 @@
 // The website receives a short-lived local session capability, never provider credentials.
 
+import {savedCard,enableCard,forgetCard} from './personal.mjs';
+
 const macBundle=RUNAWAY_MAC_BUNDLE;
 const names={codex:'ChatGPT',claude:'Claude',antigravity:'Gemini'};
 const labels={ready:'已登录',signedOut:'待登录',unknown:'无法核实',unsupported:'请检查计费方式',missing:'未安装'};
@@ -10,7 +12,13 @@ const commands={codex:'codex login',claude:'claude auth login --claudeai',antigr
 const valid=t=>typeof t==='string'&&/^[0-9a-f]{64}$/.test(t);
 
 export function createAsk({screen,append,action,textarea,content,actions,status,notes}){
-  let desktop,base,id;
+  let desktop,base,id,cardFlow=null,cardVersion=0;
+  // Stay in the same document while pairing so a transcript never needs browser storage.
+  function changeHelper(search){
+    if(!cardFlow)return location.assign('./ask.html'+search);
+    history.replaceState(null,'','./ask.html'+search+'#card');
+    return open();
+  }
   function selectHelper(){
     desktop=location.search==='?mac=1';
     base=desktop?'http://127.0.0.1:8785':'http://127.0.0.1:8784';
@@ -27,7 +35,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   function request(path,data={}){
     return fetch(base+'/v2/'+path,{method:'POST',redirect:'error',credentials:'omit',
       headers:{Authorization:'Bearer '+sessionStorage.getItem(id),'Content-Type':'application/json'},
-      body:JSON.stringify(data),signal:AbortSignal.timeout(25000)}).then(async res=>{
+      body:JSON.stringify(data),signal:AbortSignal.timeout(path==='extract'?210000:25000)}).then(async res=>{
       if(res.status===403){sessionStorage.removeItem(id);throw Error('连接已过期，请重新连接。');}
       if(!res.ok)throw Error((await res.json()).error||'请重新连接本机。');
       return res.json();
@@ -49,7 +57,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     action('遇到问题',()=>{
       show('检查本机助手','请保持 RunAWay 窗口打开，允许 Chrome 连接本地网络。下载中断可在助手里点「重试」。');
       action('返回连接',desktopSteps);
-      action('其他方式',()=>location.assign('./ask.html?manual=1'));
+      action('其他方式',()=>changeHelper('?manual=1'));
     });
     append('p',notes,'请在三家官方页面完成登录。官网不接收密码、验证码或 API key。');
   }
@@ -64,10 +72,10 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     // A navigation here can cancel a download still in flight in Chrome.
     link.onclick=()=>setTimeout(()=>{
       if(g!==generation)return;
-      history.replaceState(null,'','./ask.html?mac=1');
+      history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
       selectHelper();desktopSteps();
     },0);
-    action('已经安装',()=>location.assign('./ask.html?mac=1'));
+    action('已经安装',()=>changeHelper('?mac=1'));
     append('p',notes,'适用于 Apple 芯片 Mac，请留出 1.5 GB 空间。无需终端或快捷指令。');
   }
   async function architecture(){
@@ -78,7 +86,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     if(desktop)return desktopSteps();
     try{
       if(!location.search && localStorage.getItem('runaway.desktop.paired')==='1')
-        return location.replace('./ask.html?mac=1');
+        return changeHelper('?mac=1');
     }catch{}
     if(!/Mac/.test(navigator.platform)||navigator.maxTouchPoints>1)return manual();
     if(macBundle && location.search!=='?manual=1' && (await architecture())==='arm')return downloadDesktop();
@@ -115,7 +123,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     try{
       const r=await fetch('http://127.0.0.1:8785/v2/ready',{method:'POST',redirect:'error',credentials:'omit',
         headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(25000)});
-      if(r.ok && (await r.json()).ready===true && g===generation)return location.assign('./ask.html?mac=1');
+      if(r.ok && (await r.json()).ready===true && g===generation)return changeHelper('?mac=1');
     }catch{}
     if(g!==generation)return;
     show('没有连上 Mac 助手','请打开 RunAWay。若刚才点了拒绝，请在 Chrome 地址栏左侧的网站设置中允许本地网络访问，再试一次。');
@@ -237,6 +245,19 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     try{
       const state=await request('status');
       if(g!==generation)return;
+      cardVersion=state.cardVersion??0;
+      if(cardFlow){
+        if(state.job.stage && !state.job.done){
+          show('本机助手正在工作','等当前任务结束后再提炼，未发送新请求。');
+          action('重新检查',open);action('手动做卡',manualCard);return;
+        }
+        if(cardVersion!==1){
+          show('本机助手需要更新','当前版本只能讨论。请退出旧版并打开新版助手，或手动做卡。');
+          action('重新连接',()=>{sessionStorage.removeItem(id);return setup();});
+          action('手动做卡',manualCard);return;
+        }
+        return accounts(state.seq);
+      }
       if(state.job.stage && (!state.job.done||location.hash!=='#accounts'))return result(state);
       await accounts(state.seq);
     }catch(err){if(g===generation)failed(err);}
@@ -247,7 +268,8 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       const poll=async()=>{
         const {states,secretary,login,failedLogin}=await request('accounts');
         if(g!==generation)return;
-        const key=Object.keys(names).find(k=>states[k]!=='ready');
+        const key=(cardFlow?[secretary]:Object.keys(names)).find(k=>states[k]!=='ready');
+        if(cardFlow && !key && !login)return confirmCard(seq,secretary);
         if(!key && !login && location.hash!=='#accounts')return compose(seq,states,secretary);
         content.replaceChildren();actions.replaceChildren();notes.replaceChildren();
         providers(states);
@@ -261,7 +283,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         if(!key){
           status.textContent='三家都已登录。断开后可重新选择秘书，不会退出三家账号。';
           action('去提问',()=>{history.replaceState(null,'','#ask');compose(seq,states,secretary);});
-          action('断开本机',async()=>{await request('disconnect');sessionStorage.removeItem(id);setup();});
+          action('断开本机',async()=>{await request('disconnect');sessionStorage.removeItem(id);history.replaceState(null,'','#ask');setup();});
           return;
         }
         const name=names[key], state=states[key];
@@ -288,26 +310,110 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       await poll();
     }catch(e){if(g===generation)failed(e);}
   }
+  function manualCard(){
+    const flow=cardFlow;
+    leave();cardFlow=null;flow.manual();
+  }
+  function prepareCard(flow){
+    cardFlow=flow;
+    selectHelper();
+    if(!desktop && !location.search){
+      try{
+        if(localStorage.getItem('runaway.desktop.paired')==='1')
+          history.replaceState(null,'','./ask.html?mac=1#card');
+      }catch{}
+      selectHelper();
+    }
+    if(valid(sessionStorage.getItem(id)))return open();
+    if(desktop){
+      show('连接这台电脑做短卡','请先打开 RunAWay 助手。连接后仍可核对对话，再由秘书提炼一次。');
+      action('连接这台电脑',()=>pair('desktop'));
+      action('手动做卡',manualCard);return;
+    }
+    show('从这段对话做短卡','连接本机后，用你选的秘书提炼一次。发送前可以核对内容。');
+    append('pre',content,flow.excerpt).className='excerpt';
+    action('连接订阅自动提炼',setup);
+    action('手动做卡',manualCard);
+  }
+  function confirmCard(seq,secretary){
+    const flow=cardFlow;
+    const g=show('用 '+names[secretary]+' 提炼短卡','下方对话只发给这位秘书，使用 1 次订阅。请先移除敏感信息。');
+    append('pre',content,flow.excerpt).className='excerpt';
+    action('自动提炼',async()=>{
+      if(g!==generation)return;
+      actions.replaceChildren();
+      status.textContent='秘书正在提炼，请保留本页。不会自动重试。';
+      try{
+        const {answer}=await request('extract',{seq:seq+1,prompt:flow.prompt,secretary});
+        if(g!==generation)return;
+        flow.accept(answer);
+        cardFlow=null;
+        flow.display({name:names[secretary],use:text=>{
+          enableCard(secretary,text);
+          flow.clear();
+          history.replaceState(null,'','#ask');
+          return open();
+        }});
+      }catch(e){
+        if(g!==generation)return;
+        show('短卡未启用','未替换已有短卡，也没有自动重试。');
+        status.textContent=e.name==='Error'?e.message:'没有收到完整回复，请检查本机连接。';
+        action('返回对话',flow.back);action('手动做卡',manualCard);
+      }
+    });
+    action('手动做卡',manualCard);
+  }
+  function manageCard(seq,states,secretary){
+    show('我的短卡','只在这个浏览器中保存。删除后，后续提问不再带上这张卡。');
+    const card=savedCard();
+    if(card){
+      append('p',content,'绑定秘书 · '+names[card.secretary]);
+      append('pre',content,card.text);
+      action('删除短卡',()=>{forgetCard();compose(seq,states,secretary);});
+      const replace=append('a',notes,'换一张卡');replace.href='#card';replace.className='manage';
+    }else action('从对话做短卡',()=>{location.hash='card';});
+    action('返回提问',()=>compose(seq,states,secretary));
+  }
   function compose(seq,states,secretary){
     const g=show('问一圈','三家各自回答，再互读并回应。最后由 '+names[secretary]+' 用三句话总结。');
     providers(states);
+    const saved=savedCard();
+    const card=cardVersion===1 && saved?.secretary===secretary?saved:null;
+    if(card){
+      append('p',content,'已启用短卡 · 仅在总结时把整张卡发给 '+names[secretary]+'，按问题选用相关偏好。');
+    }else if(saved){
+      append('p',content,cardVersion!==1?'助手需更新，暂不带卡。':'这张卡仅供 '+names[saved.secretary]+' 使用，本次不带卡。');
+    }
     const field=textarea('输入你的问题',draft);field.oninput=()=>{draft=field.value;};
     field.focus({preventScroll:true});
     append('p',notes,'每题最多 7 次订阅调用。三家都会收到问题和全部初答，秘书还会收到三份回应。用量以各家设置为准。');
     const settings=append('a',notes,'管理连接');settings.href='#accounts';settings.className='manage';
-    action('问一圈',async()=>{
+    async function submit(useCard){
       const question=field.value.trim();
       if(!question||Array.from(question).length>4000)throw Error('请填写 1 至 4000 字的问题。');
-      field.disabled=true;settings.hidden=true;status.textContent='正在核对登录并提交…';
+      if(g!==generation||field.disabled)return;
+      if(useCard && JSON.stringify(savedCard())!==JSON.stringify(card)){
+        compose(seq,states,secretary);
+        status.textContent='本机短卡已更改，请确认后再提问。';return;
+      }
+      field.disabled=true;settings.hidden=true;actions.replaceChildren();status.textContent='正在核对登录并提交…';
       try{
-        await request('ask',{question,seq:seq+1});
+        await request('ask',{question,seq:seq+1,...(useCard?{card:card.text,secretary}:{})});
         if(g!==generation)return;
         draft='';await open();
       }catch(e){if(g===generation)failed(e);}
-    });
+    }
+    action('问一圈',()=>submit(Boolean(card)));
+    if(card)action('这次不带卡',()=>submit(false));
+    else if(!saved && cardVersion===1)action('从对话做短卡',()=>{location.hash='card';});
+    if(saved){
+      const manage=append('a',notes,'查看或删除短卡');manage.href='#manage';manage.className='manage';
+      manage.onclick=e=>{e.preventDefault();if(!field.disabled)manageCard(seq,states,secretary);};
+    }
   }
   function result({job,seq,secretary}){
     const g=show(job.conclusion?'秘书结论':job.failed?'讨论未完成':'问一圈',names[secretary]+' 总结 · '+job.stage);
+    if(job.personalized&&job.conclusion)append('p',notes,'已向秘书提供短卡。是否采用取决于问题。');
     for(const line of job.conclusion??[])append('p',content,line).className='conclusion';
     for(const [field,label] of [['answers','独立回答'],['replies','回应分歧']]){
       if(!job[field])continue;
@@ -331,5 +437,5 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       }catch(e){if(g===generation)failed(e);}
     }
   }
-  return {open,leave};
+  return {open,prepareCard,leave:()=>{leave();cardFlow=null;}};
 }

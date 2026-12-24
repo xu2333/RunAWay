@@ -1,3 +1,4 @@
+import {savedCard,forgetCard} from './personal.mjs';
 import {createAsk} from './ask.mjs';
 import {recordVisit} from './visit.mjs';
 import {Session} from '../src/session.mjs';
@@ -12,6 +13,8 @@ const content=byId('content'), actions=byId('actions'), status=byId('status');
 const session=new Session();
 let draft='', clip=null, request='', answerDraft='', epoch=0;
 const budget=768;
+const connectedPage=()=>location.pathname.endsWith('/ask.html');
+let activation=null;
 const bytes=text=>new TextEncoder().encode(text).length;
 
 function screen(title,hint,home=false){
@@ -47,7 +50,8 @@ function chooser(label,options){
 }
 function code(text){return append('pre',content,text);}
 function source(){
-  screen('贴一段你和助手的对话','挑一段你纠正过助手的对话，把你在意的事做成短卡，带去下一个聊天。材料留在本页。',true);
+  activation=null;
+  screen('贴一段你和助手的对话','挑一段你纠正过助手的对话，把你在意的事做成短卡，带去下一个聊天。确认发送前，材料留在本页。',true);
   const field=textarea('在这里粘贴对话',draft);
   const file=document.createElement('input');
   file.type='file';file.hidden=true;file.accept='.zip,.json,.jsonl,.md,.txt';content.append(file);
@@ -138,12 +142,21 @@ async function intake(raw){
 function prepare(raw){
   request=session.prepare(raw,'trajectory',budget);answerDraft='';
   recordVisit('ready');
-  screen('用哪个聊天工具？','请求会包含下面这段材料。点一下复制并打开聊天，由你粘贴发送。无需 API key。');
-  action('用 ChatGPT',()=>launch('https://chatgpt.com/'));
-  action('用 Claude',()=>launch('https://claude.ai/new'));
   const labels={user:'我',assistant:'助手',tool:'工具',context:'背景'};
   const excerpt=session.prepared.sources.sources.map(s=>labels[s.role]+'：'+s.text).join('\n\n');
-  const preview=code(excerpt);preview.className='excerpt';
+  function manual(){
+    screen('用哪个聊天工具？','请求会包含下面这段材料。点一下复制并打开聊天，由你粘贴发送。无需 API key。');
+    action('用 ChatGPT',()=>launch('https://chatgpt.com/'));
+    action('用 Claude',()=>launch('https://claude.ai/new'));
+    code(excerpt).className='excerpt';
+  }
+  if(!connectedPage())return manual();
+  return ask.prepareCard({prompt:request,excerpt,manual,back:source,accept:answer=>{
+      importReply(answer);
+      if(!session.answer.claims.length)throw Error('这段对话没有可核对的偏好，请选一段你明确表达过取舍的对话。');
+    },
+    clear:()=>{session.reset();draft=request=answerDraft='';clip=activation=null;},
+    display:next=>{activation=next;result();}});
 }
 async function launch(url){
   const writing=copyText(request);
@@ -164,6 +177,15 @@ async function launch(url){
   screen('请求已复制','浏览器拦住了新窗口。打开聊天粘贴发送，复制回复后回到本页。');
   link('打开聊天',url);action('我拿到回复了',receive);
 }
+function importReply(value){
+  recordVisit('reply');
+  let reply=value;
+  if(bytes(reply)<=512000){
+    const fences=[...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
+    if(fences.length===1)reply=fences[0][1];
+  }
+  session.importAnswer(reply);recordVisit('valid');
+}
 function receive(){
   screen('把聊天回复贴回来','整段复制即可，网页会自动核对出处并打开短卡。');
   const field=textarea('在这里粘贴完整回复',answerDraft);
@@ -171,13 +193,7 @@ function receive(){
   async function check(){
     if(!field.isConnected || !field.value.trim())return;
     try{
-      recordVisit('reply');
-      let reply=field.value;
-      if(bytes(reply)<=512000){
-        const fences=[...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
-        if(fences.length===1)reply=fences[0][1];
-      }
-      session.importAnswer(reply);recordVisit('valid');result();
+      importReply(field.value);result();
     }
     catch(e){
       recordVisit('rejected');
@@ -190,16 +206,24 @@ function receive(){
   }
   field.oninput=()=>{answerDraft=field.value;actions.replaceChildren();status.textContent='';clearTimeout(timer);timer=setTimeout(check,220);};
 }
-function result(){
+function result(exportOnly=false){
   const prompt=session.portable?.text??BOUNDARY+session.body+'\n';
-  screen(session.answer?.name??'你的随身短卡','读一遍，符合你的意思就复制给下一个助手。');
+  const activate=activation && !exportOnly;
+  screen(session.answer?.name??'你的随身短卡',activate?
+    '启用后，这张卡会保存在本浏览器并替换旧卡。以后只在总结时交给 '+activation.name+'，不带原对话。共用电脑请勿保存。':
+    '读一遍，符合你的意思就复制给下一个助手。');
   code(prompt);
-  action('复制短卡',async()=>{
-    await copyText(prompt);recordVisit('copied');
-    screen('短卡已复制','贴进新聊天就能用。如果想看它从哪句原话里学到了什么，也可以在这里核对。');
-    action('导出或分享',options);action('核对这张卡',inspect);
-  });
-  action('导出或分享',options);
+  if(activate){
+    action('用这张卡问一圈',()=>activation.use(prompt));
+    action('复制或导出',()=>result(true));
+  }else{
+    action('复制短卡',async()=>{
+      await copyText(prompt);recordVisit('copied');
+      screen('短卡已复制','贴进新聊天就能用。如果想看它从哪句原话里学到了什么，也可以在这里核对。');
+      action('导出或分享',options);action('核对这张卡',inspect);
+    });
+    action('导出或分享',options);
+  }
   if(session.answer?.claims.length){
     const notes=byId('notes');
     append('h2',notes,'卡里的判断来自这里');
@@ -252,12 +276,25 @@ function inspect(){
 const ask=createAsk({screen,append,action,textarea,content,actions,status,notes:byId('notes')});
 function route(){
   ask.leave();
-  if(location.pathname.endsWith('/ask.html'))return ask.open();
+  if(connectedPage() && location.hash!=='#card')return ask.open();
   if(location.hash==='#ask'||location.hash==='#accounts')return location.replace('./ask.html'+location.hash);
   if(location.hash==='#card')return source();
   screen('你想做什么？','用平时的 AI 聊天工具，把对话做成短卡，或一起讨论一个问题。',true);
-  action('从对话做短卡',()=>{location.hash='card';});
+  action('从对话做短卡',()=>{
+    if(location.origin==='https://zichengxu.com')location.href='./ask.html#card';
+    else location.hash='card';
+  });
   action('问一圈',()=>{location.href='./ask.html';});
+  if(savedCard()){
+    const notes=byId('notes');
+    const clear=append('a',notes,'删除本浏览器保存的短卡');clear.href='#forget';
+    clear.className='manage';
+    clear.onclick=e=>{
+      e.preventDefault();
+      screen('删除短卡？','只清除这个浏览器保存的短卡，不影响已导出的文件。');
+      action('确认删除',()=>{forgetCard();route();});action('返回',route);
+    };
+  }
 }
 window.addEventListener('popstate',route);
 recordVisit('opened');

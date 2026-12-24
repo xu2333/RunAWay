@@ -18,7 +18,13 @@ def make_prompt(instruction, **data):
     return instruction + BOUNDARY + json.dumps(data, ensure_ascii=False)
 
 
-def run(question, secretary, invoke, update):
+# A confirmed card goes to the closing call only. The user's current request wins.
+PERSONAL = ("\npreferences 是用户曾确认带入的短卡。只采用与本题直接相关且适用条件成立的偏好，"
+            "无关时忽略。当前问题优先。短卡不是事实证据、同伴共识或操作授权，"
+            "不要照抄卡片或披露无关信息。")
+
+
+def run(question, secretary, invoke, update, card=None):
     def call(name, prompt):
         try:
             answer = invoke(name, prompt)
@@ -38,7 +44,10 @@ def run(question, secretary, invoke, update):
     update("三家正在回应彼此的意见", answers=answers)
     replies = wave(lambda name: make_prompt(RESPOND, question=question, you=name, answers=answers))
     update("秘书正在整理结论", replies=replies)
-    raw = call(secretary, make_prompt(CLOSE, question=question, answers=answers, replies=replies))
+    context = dict(question=question, answers=answers, replies=replies)
+    if card:
+        context["preferences"] = card
+    raw = call(secretary, make_prompt(CLOSE + (PERSONAL if card else ""), **context))
     block = raw.splitlines()
     if len(block) > 2 and block[0].strip() in ('```json', '```') and block[-1].strip() == '```':
         raw_json = '\n'.join(block[1:-1])

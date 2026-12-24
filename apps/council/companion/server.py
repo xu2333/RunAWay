@@ -15,7 +15,7 @@ PORT = 8784
 HOST = f"127.0.0.1:{PORT}"
 LOCAL = "http://" + HOST
 SITE = "https://zichengxu.com"
-ROUTES = {"/v2/ready", "/v2/accounts", "/v2/login", "/v2/ask", "/v2/status", "/v2/disconnect"}
+ROUTES = {"/v2/ready", "/v2/accounts", "/v2/login", "/v2/ask", "/v2/extract", "/v2/status", "/v2/disconnect"}
 ASSETS = {"/": ("index.html", "text/html"), "/ui.js": ("ui.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
 
 
@@ -43,14 +43,35 @@ class Sessions:
         if session["expires"] <= time.monotonic() or not any(value is session for value in self.data.values()):
             raise ValueError("连接已断开，请重新连接。")
 
-    def start(self, session, seq, question, paths):
+    def reserve(self, session, seq, stage):
         with self.lock:
             self.ensure_active(session)
             if seq != session["seq"] + 1:
                 raise ValueError("这次请求已经处理过，请刷新查看。")
             if self.login or self.busy():
                 raise ValueError("本机已有登录或讨论正在进行。")
-            session.update(seq=seq, job={"stage": "正在开始", "done": False})
+            session.update(seq=seq, job={"stage": stage, "done": False})
+
+    def extract(self, session, seq, prompt, paths):
+        # One synchronous response. Never retain the transcript or quotes in /status.
+        name = session["secretary"]
+        self.reserve(session, seq, "正在提炼短卡")
+        try:
+            answer = call_subscription(paths, name, prompt)
+            if not isinstance(answer, str) or not answer.strip() or len(answer.encode()) > 512000:
+                raise ValueError()
+            return answer
+        except Exception:
+            raise ValueError("秘书没有返回有效短卡。请检查登录和订阅余量，未自动重试。") from None
+        finally:
+            with self.lock:
+                session["job"] = {}
+
+    def start(self, session, seq, question, paths, card=None):
+        self.reserve(session, seq, "正在开始")
+        if card:
+            with self.lock:
+                session["job"]["personalized"] = True
 
         def update(stage, **fields):
             with self.lock:
@@ -58,7 +79,7 @@ class Sessions:
 
         def work():
             try:
-                run(question, session["secretary"], lambda name, prompt: call_subscription(paths, name, prompt), update)
+                run(question, session["secretary"], lambda name, prompt: call_subscription(paths, name, prompt), update, card)
             except RuntimeError as error:
                 update(str(error), done=True, failed=True)
             except Exception:
@@ -130,7 +151,8 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                 return self.reply(403, {})
             try:
                 length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 32000 or self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding"):
+                limit = 256000 if self.path == "/v2/extract" else 32000
+                if not 0 < length <= limit or self.headers.get_content_type() != "application/json" or self.headers.get("Transfer-Encoding"):
                     raise ValueError()
                 data = json.loads(self.rfile.read(length))
                 if not isinstance(data, dict):
@@ -156,7 +178,7 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                         del sessions.data[key]
                         return self.reply(200, {})
                     if self.path == "/v2/status":
-                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"]))
+                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"], cardVersion=1))
                 paths = accounts.clients() if client_paths is None else client_paths
                 if self.path == "/v2/accounts":
                     # A login may finish while the three probes run. If it was active
@@ -173,15 +195,31 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                     if set(data) != {"provider"} or name not in NAMES or accounts.check(name, paths[name]) != "signedOut":
                         raise ValueError("请刷新账号状态。")
                     sessions.login_at(s, name, paths[name])
+                elif self.path == "/v2/extract":
+                    if set(data) != {"seq", "secretary", "prompt"} or type(data["seq"]) is not int:
+                        raise ValueError()
+                    name, prompt = s["secretary"], data["prompt"]
+                    if data["secretary"] != name or not isinstance(prompt, str) or not prompt.startswith("同一段材料读两遍。"):
+                        raise ValueError("提炼请求不匹配。")
+                    if len(prompt.encode()) > 120000:
+                        raise ValueError("提炼请求太长，请缩短对话。")
+                    if accounts.check(name, paths[name]) != "ready":
+                        return self.reply(409, {"error": "请检查秘书的订阅登录。"})
+                    answer = sessions.extract(s, data["seq"], prompt, paths)
+                    return self.reply(200, {"answer": answer})
                 elif self.path == "/v2/ask":
-                    if set(data) != {"question", "seq"} or type(data["seq"]) is not int:
+                    if set(data) not in ({"question", "seq"}, {"question", "seq", "card", "secretary"}) or type(data["seq"]) is not int:
                         raise ValueError()
                     question = data["question"]
                     if not isinstance(question, str) or not question.strip() or len(question) > QUESTION_LIMIT:
                         raise ValueError("请填写 1 至 4000 字的问题。")
+                    card = data.get("card")
+                    if "card" in data and (data["secretary"] != s["secretary"] or not isinstance(card, str)
+                                           or not card.strip() or len(card) > 768):
+                        raise ValueError("请检查短卡和秘书是否匹配。")
                     if set(accounts.inspect(paths).values()) != {"ready"}:
                         return self.reply(409, {"error": "请重新检查三家登录方式。"})
-                    sessions.start(s, data["seq"], question.strip(), paths)
+                    sessions.start(s, data["seq"], question.strip(), paths, card)
                 self.reply(202, {"ok": True})
             except (TypeError, ValueError, RecursionError) as err:
                 self.reply(400, {"error": str(err) if type(err) is ValueError and err.args else "请求无效。"})
