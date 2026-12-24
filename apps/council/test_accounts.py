@@ -47,3 +47,20 @@ class ConnectionTests(unittest.TestCase):
         self.assertEqual(len(sessions.data),8)
         with self.assertRaises(ValueError):
             sessions.start(session,1,'question',{})
+
+    def test_one_extraction_consumes_sequence_and_leaves_no_text_in_status(self):
+        sessions = Sessions()
+        s = sessions.data[sessions.pair('claude')]
+        with patch('server.call_subscription',return_value='private response') as model:
+            self.assertEqual(sessions.extract(s,1,'private input',{}),'private response')
+            with self.assertRaises(ValueError):
+                sessions.extract(s,1,'private input',{})
+            model.assert_called_once_with({},'claude','private input')
+        self.assertNotIn('private',str(s))
+        self.assertFalse(sessions.busy())
+        with patch('server.call_subscription',side_effect=TimeoutError('private input')) as model:
+            with self.assertRaisesRegex(ValueError,'未自动重试'):
+                sessions.extract(s,2,'private input',{})
+            self.assertEqual(model.call_count,1)
+        self.assertFalse(sessions.busy())
+        self.assertEqual(s['seq'],2)
