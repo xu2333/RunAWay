@@ -10,6 +10,29 @@ export default Object.freeze({
 });
 ` };
 
+// site/personal.mjs
+var key = "runaway.personal.v1";
+function savedCard() {
+  let value;
+  try {
+    value = JSON.parse(localStorage.getItem(key));
+  } catch {
+    return null;
+  }
+  return value && ["codex", "claude", "antigravity"].includes(value.secretary) && typeof value.text === "string" && value.text.trim() && Array.from(value.text).length <= 768 ? { text: value.text, secretary: value.secretary } : null;
+}
+function enableCard(secretary, text2) {
+  if (!text2.trim() || Array.from(text2).length > 768) throw Error("\u8BF7\u4F7F\u7528\u4E0D\u8D85\u8FC7 768 \u5B57\u7684\u77ED\u5361\u3002");
+  try {
+    localStorage.setItem(key, JSON.stringify({ secretary, text: text2 }));
+  } catch {
+    throw Error("\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u4FDD\u5B58\u77ED\u5361\u3002\u4F60\u4ECD\u53EF\u590D\u5236\u6216\u5BFC\u51FA\u3002");
+  }
+}
+function forgetCard() {
+  localStorage.removeItem(key);
+}
+
 // site/ask.mjs
 var macBundle = "";
 var names = { codex: "ChatGPT", claude: "Claude", antigravity: "Gemini" };
@@ -19,7 +42,12 @@ var clients = { codex: "Codex CLI", claude: "Claude Code", antigravity: "Antigra
 var commands = { codex: "codex login", claude: "claude auth login --claudeai", antigravity: "agy login" };
 var valid = (t) => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
 function createAsk({ screen: screen2, append: append2, action: action2, textarea: textarea2, content: content2, actions: actions2, status: status2, notes }) {
-  let desktop, base, id;
+  let desktop, base, id, cardFlow = null, cardVersion = 0;
+  function changeHelper(search) {
+    if (!cardFlow) return location.assign("./ask.html" + search);
+    history.replaceState(null, "", "./ask.html" + search + "#card");
+    return open();
+  }
   function selectHelper() {
     desktop = location.search === "?mac=1";
     base = desktop ? "http://127.0.0.1:8785" : "http://127.0.0.1:8784";
@@ -46,7 +74,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       credentials: "omit",
       headers: { Authorization: "Bearer " + sessionStorage.getItem(id), "Content-Type": "application/json" },
       body: JSON.stringify(data),
-      signal: AbortSignal.timeout(25e3)
+      signal: AbortSignal.timeout(path === "extract" ? 21e4 : 25e3)
     }).then(async (res) => {
       if (res.status === 403) {
         sessionStorage.removeItem(id);
@@ -71,7 +99,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u9047\u5230\u95EE\u9898", () => {
       show("\u68C0\u67E5\u672C\u673A\u52A9\u624B", "\u8BF7\u4FDD\u6301 RunAWay \u7A97\u53E3\u6253\u5F00\uFF0C\u5141\u8BB8 Chrome \u8FDE\u63A5\u672C\u5730\u7F51\u7EDC\u3002\u4E0B\u8F7D\u4E2D\u65AD\u53EF\u5728\u52A9\u624B\u91CC\u70B9\u300C\u91CD\u8BD5\u300D\u3002");
       action2("\u8FD4\u56DE\u8FDE\u63A5", desktopSteps);
-      action2("\u5176\u4ED6\u65B9\u5F0F", () => location.assign("./ask.html?manual=1"));
+      action2("\u5176\u4ED6\u65B9\u5F0F", () => changeHelper("?manual=1"));
     });
     append2("p", notes, "\u8BF7\u5728\u4E09\u5BB6\u5B98\u65B9\u9875\u9762\u5B8C\u6210\u767B\u5F55\u3002\u5B98\u7F51\u4E0D\u63A5\u6536\u5BC6\u7801\u3001\u9A8C\u8BC1\u7801\u6216 API key\u3002");
   }
@@ -87,11 +115,11 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     link2.download = macBundle;
     link2.onclick = () => setTimeout(() => {
       if (g !== generation) return;
-      history.replaceState(null, "", "./ask.html?mac=1");
+      history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
       selectHelper();
       desktopSteps();
     }, 0);
-    action2("\u5DF2\u7ECF\u5B89\u88C5", () => location.assign("./ask.html?mac=1"));
+    action2("\u5DF2\u7ECF\u5B89\u88C5", () => changeHelper("?mac=1"));
     append2("p", notes, "\u9002\u7528\u4E8E Apple \u82AF\u7247 Mac\uFF0C\u8BF7\u7559\u51FA 1.5 GB \u7A7A\u95F4\u3002\u65E0\u9700\u7EC8\u7AEF\u6216\u5FEB\u6377\u6307\u4EE4\u3002");
   }
   async function architecture() {
@@ -105,7 +133,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     if (desktop) return desktopSteps();
     try {
       if (!location.search && localStorage.getItem("runaway.desktop.paired") === "1")
-        return location.replace("./ask.html?mac=1");
+        return changeHelper("?mac=1");
     } catch {
     }
     if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return manual();
@@ -155,7 +183,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         body: "{}",
         signal: AbortSignal.timeout(25e3)
       });
-      if (r.ok && (await r.json()).ready === true && g === generation) return location.assign("./ask.html?mac=1");
+      if (r.ok && (await r.json()).ready === true && g === generation) return changeHelper("?mac=1");
     } catch {
     }
     if (g !== generation) return;
@@ -283,11 +311,11 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   function providers(states) {
     const group = append2("div", content2);
     group.className = "providers";
-    for (const [key, name] of Object.entries(names)) {
+    for (const [key2, name] of Object.entries(names)) {
       const item = append2("div", group);
-      item.className = states[key];
+      item.className = states[key2];
       append2("strong", item, name);
-      append2("span", item, labels[states[key]] || "\u5F85\u8FDE\u63A5");
+      append2("span", item, labels[states[key2]] || "\u5F85\u8FDE\u63A5");
     }
   }
   async function open() {
@@ -305,6 +333,25 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     try {
       const state = await request2("status");
       if (g !== generation) return;
+      cardVersion = state.cardVersion ?? 0;
+      if (cardFlow) {
+        if (state.job.stage && !state.job.done) {
+          show("\u672C\u673A\u52A9\u624B\u6B63\u5728\u5DE5\u4F5C", "\u7B49\u5F53\u524D\u4EFB\u52A1\u7ED3\u675F\u540E\u518D\u63D0\u70BC\uFF0C\u672A\u53D1\u9001\u65B0\u8BF7\u6C42\u3002");
+          action2("\u91CD\u65B0\u68C0\u67E5", open);
+          action2("\u624B\u52A8\u505A\u5361", manualCard);
+          return;
+        }
+        if (cardVersion !== 1) {
+          show("\u672C\u673A\u52A9\u624B\u9700\u8981\u66F4\u65B0", "\u5F53\u524D\u7248\u672C\u53EA\u80FD\u8BA8\u8BBA\u3002\u8BF7\u9000\u51FA\u65E7\u7248\u5E76\u6253\u5F00\u65B0\u7248\u52A9\u624B\uFF0C\u6216\u624B\u52A8\u505A\u5361\u3002");
+          action2("\u91CD\u65B0\u8FDE\u63A5", () => {
+            sessionStorage.removeItem(id);
+            return setup();
+          });
+          action2("\u624B\u52A8\u505A\u5361", manualCard);
+          return;
+        }
+        return accounts(state.seq);
+      }
       if (state.job.stage && (!state.job.done || location.hash !== "#accounts")) return result2(state);
       await accounts(state.seq);
     } catch (err2) {
@@ -317,8 +364,9 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       const poll = async () => {
         const { states, secretary, login, failedLogin } = await request2("accounts");
         if (g !== generation) return;
-        const key = Object.keys(names).find((k) => states[k] !== "ready");
-        if (!key && !login && location.hash !== "#accounts") return compose(seq, states, secretary);
+        const key2 = (cardFlow ? [secretary] : Object.keys(names)).find((k) => states[k] !== "ready");
+        if (cardFlow && !key2 && !login) return confirmCard(seq, secretary);
+        if (!key2 && !login && location.hash !== "#accounts") return compose(seq, states, secretary);
         content2.replaceChildren();
         actions2.replaceChildren();
         notes.replaceChildren();
@@ -332,7 +380,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
           }), 3e3);
           return;
         }
-        if (!key) {
+        if (!key2) {
           status2.textContent = "\u4E09\u5BB6\u90FD\u5DF2\u767B\u5F55\u3002\u65AD\u5F00\u540E\u53EF\u91CD\u65B0\u9009\u62E9\u79D8\u4E66\uFF0C\u4E0D\u4F1A\u9000\u51FA\u4E09\u5BB6\u8D26\u53F7\u3002";
           action2("\u53BB\u63D0\u95EE", () => {
             history.replaceState(null, "", "#ask");
@@ -341,33 +389,34 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
           action2("\u65AD\u5F00\u672C\u673A", async () => {
             await request2("disconnect");
             sessionStorage.removeItem(id);
+            history.replaceState(null, "", "#ask");
             setup();
           });
           return;
         }
-        const name = names[key], state = states[key];
+        const name = names[key2], state = states[key2];
         if (desktop && state === "missing") {
           status2.textContent = "\u8BF7\u91CD\u65B0\u6253\u5F00 Mac \u52A9\u624B\uFF0C\u8BA9\u5B83\u68C0\u67E5\u5E76\u4FEE\u590D\u5BA2\u6237\u7AEF\u3002";
         } else if (state === "missing") {
-          status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key] + "\u3002\u5B89\u88C5\u540E\u8FD4\u56DE\u6B64\u5904\u91CD\u65B0\u68C0\u67E5\u3002";
-          const a = append2("a", actions2, "\u5B89\u88C5 " + clients[key]);
-          a.href = installs[key];
+          status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key2] + "\u3002\u5B89\u88C5\u540E\u8FD4\u56DE\u6B64\u5904\u91CD\u65B0\u68C0\u67E5\u3002";
+          const a = append2("a", actions2, "\u5B89\u88C5 " + clients[key2]);
+          a.href = installs[key2];
           a.target = "_blank";
           a.rel = "noopener noreferrer";
         } else if (state === "signedOut") {
           status2.textContent = "\u4E0B\u4E00\u6B65\uFF0C\u5728 " + name + " \u7684\u5B98\u65B9\u9875\u9762\u767B\u5F55\u8BA2\u9605\u8D26\u53F7\u3002";
           action2("\u6253\u5F00 " + name + " \u5B98\u65B9\u767B\u5F55", async () => {
-            await request2("login", { provider: key });
+            await request2("login", { provider: key2 });
             if (g === generation) await accounts(seq);
           });
         } else {
           status2.textContent = "\u65E0\u6CD5\u786E\u8BA4 " + name + " \u4F7F\u7528\u517C\u5BB9\u7684\u8BA2\u9605\u767B\u5F55\u3002\u8BF7\u5728\u5B98\u65B9\u5BA2\u6237\u7AEF\u68C0\u67E5\u8D26\u53F7\u548C\u8BA1\u8D39\u65B9\u5F0F\u3002";
         }
-        if (state !== "missing" && (failedLogin === key || state === "unknown" || state === "unsupported")) {
+        if (state !== "missing" && (failedLogin === key2 || state === "unknown" || state === "unsupported")) {
           if (desktop) append2("p", notes, "\u8BF7\u786E\u8BA4\u6240\u9009\u8D26\u53F7\u53EF\u7528\uFF0C\u5B8C\u6210\u5B98\u65B9\u6D4F\u89C8\u5668\u6388\u6743\u540E\u70B9\u300C\u91CD\u65B0\u68C0\u67E5\u300D\u3002");
           else {
             append2("p", notes, "\u4E5F\u53EF\u4EE5\u5728\u7EC8\u7AEF\u5B8C\u6210\u5B98\u65B9\u767B\u5F55\uFF0C\u518D\u68C0\u67E5\u72B6\u6001\u3002");
-            append2("pre", notes, commands[key]);
+            append2("pre", notes, commands[key2]);
           }
         }
         action2("\u91CD\u65B0\u68C0\u67E5", () => accounts(seq));
@@ -377,9 +426,92 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       if (g === generation) failed(e);
     }
   }
+  function manualCard() {
+    const flow = cardFlow;
+    leave();
+    cardFlow = null;
+    flow.manual();
+  }
+  function prepareCard(flow) {
+    cardFlow = flow;
+    selectHelper();
+    if (!desktop && !location.search) {
+      try {
+        if (localStorage.getItem("runaway.desktop.paired") === "1")
+          history.replaceState(null, "", "./ask.html?mac=1#card");
+      } catch {
+      }
+      selectHelper();
+    }
+    if (valid(sessionStorage.getItem(id))) return open();
+    if (desktop) {
+      show("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\u505A\u77ED\u5361", "\u8BF7\u5148\u6253\u5F00 RunAWay \u52A9\u624B\u3002\u8FDE\u63A5\u540E\u4ECD\u53EF\u6838\u5BF9\u5BF9\u8BDD\uFF0C\u518D\u7531\u79D8\u4E66\u63D0\u70BC\u4E00\u6B21\u3002");
+      action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair("desktop"));
+      action2("\u624B\u52A8\u505A\u5361", manualCard);
+      return;
+    }
+    show("\u4ECE\u8FD9\u6BB5\u5BF9\u8BDD\u505A\u77ED\u5361", "\u8FDE\u63A5\u672C\u673A\u540E\uFF0C\u7528\u4F60\u9009\u7684\u79D8\u4E66\u63D0\u70BC\u4E00\u6B21\u3002\u53D1\u9001\u524D\u53EF\u4EE5\u6838\u5BF9\u5185\u5BB9\u3002");
+    append2("pre", content2, flow.excerpt).className = "excerpt";
+    action2("\u8FDE\u63A5\u8BA2\u9605\u81EA\u52A8\u63D0\u70BC", setup);
+    action2("\u624B\u52A8\u505A\u5361", manualCard);
+  }
+  function confirmCard(seq, secretary) {
+    const flow = cardFlow;
+    const g = show("\u7528 " + names[secretary] + " \u63D0\u70BC\u77ED\u5361", "\u4E0B\u65B9\u5BF9\u8BDD\u53EA\u53D1\u7ED9\u8FD9\u4F4D\u79D8\u4E66\uFF0C\u4F7F\u7528 1 \u6B21\u8BA2\u9605\u3002\u8BF7\u5148\u79FB\u9664\u654F\u611F\u4FE1\u606F\u3002");
+    append2("pre", content2, flow.excerpt).className = "excerpt";
+    action2("\u81EA\u52A8\u63D0\u70BC", async () => {
+      if (g !== generation) return;
+      actions2.replaceChildren();
+      status2.textContent = "\u79D8\u4E66\u6B63\u5728\u63D0\u70BC\uFF0C\u8BF7\u4FDD\u7559\u672C\u9875\u3002\u4E0D\u4F1A\u81EA\u52A8\u91CD\u8BD5\u3002";
+      try {
+        const { answer } = await request2("extract", { seq: seq + 1, prompt: flow.prompt, secretary });
+        if (g !== generation) return;
+        flow.accept(answer);
+        cardFlow = null;
+        flow.display({ name: names[secretary], use: (text2) => {
+          enableCard(secretary, text2);
+          flow.clear();
+          history.replaceState(null, "", "#ask");
+          return open();
+        } });
+      } catch (e) {
+        if (g !== generation) return;
+        show("\u77ED\u5361\u672A\u542F\u7528", "\u672A\u66FF\u6362\u5DF2\u6709\u77ED\u5361\uFF0C\u4E5F\u6CA1\u6709\u81EA\u52A8\u91CD\u8BD5\u3002");
+        status2.textContent = e.name === "Error" ? e.message : "\u6CA1\u6709\u6536\u5230\u5B8C\u6574\u56DE\u590D\uFF0C\u8BF7\u68C0\u67E5\u672C\u673A\u8FDE\u63A5\u3002";
+        action2("\u8FD4\u56DE\u5BF9\u8BDD", flow.back);
+        action2("\u624B\u52A8\u505A\u5361", manualCard);
+      }
+    });
+    action2("\u624B\u52A8\u505A\u5361", manualCard);
+  }
+  function manageCard(seq, states, secretary) {
+    show("\u6211\u7684\u77ED\u5361", "\u53EA\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u4E2D\u4FDD\u5B58\u3002\u5220\u9664\u540E\uFF0C\u540E\u7EED\u63D0\u95EE\u4E0D\u518D\u5E26\u4E0A\u8FD9\u5F20\u5361\u3002");
+    const card = savedCard();
+    if (card) {
+      append2("p", content2, "\u7ED1\u5B9A\u79D8\u4E66 \xB7 " + names[card.secretary]);
+      append2("pre", content2, card.text);
+      action2("\u5220\u9664\u77ED\u5361", () => {
+        forgetCard();
+        compose(seq, states, secretary);
+      });
+      const replace = append2("a", notes, "\u6362\u4E00\u5F20\u5361");
+      replace.href = "#card";
+      replace.className = "manage";
+    } else action2("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
+      location.hash = "card";
+    });
+    action2("\u8FD4\u56DE\u63D0\u95EE", () => compose(seq, states, secretary));
+  }
   function compose(seq, states, secretary) {
     const g = show("\u95EE\u4E00\u5708", "\u4E09\u5BB6\u5404\u81EA\u56DE\u7B54\uFF0C\u518D\u4E92\u8BFB\u5E76\u56DE\u5E94\u3002\u6700\u540E\u7531 " + names[secretary] + " \u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002");
     providers(states);
+    const saved = savedCard();
+    const card = cardVersion === 1 && saved?.secretary === secretary ? saved : null;
+    if (card) {
+      append2("p", content2, "\u5DF2\u542F\u7528\u77ED\u5361 \xB7 \u4EC5\u5728\u603B\u7ED3\u65F6\u628A\u6574\u5F20\u5361\u53D1\u7ED9 " + names[secretary] + "\uFF0C\u6309\u95EE\u9898\u9009\u7528\u76F8\u5173\u504F\u597D\u3002");
+    } else if (saved) {
+      append2("p", content2, cardVersion !== 1 ? "\u52A9\u624B\u9700\u66F4\u65B0\uFF0C\u6682\u4E0D\u5E26\u5361\u3002" : "\u8FD9\u5F20\u5361\u4EC5\u4F9B " + names[saved.secretary] + " \u4F7F\u7528\uFF0C\u672C\u6B21\u4E0D\u5E26\u5361\u3002");
+    }
     const field = textarea2("\u8F93\u5165\u4F60\u7684\u95EE\u9898", draft2);
     field.oninput = () => {
       draft2 = field.value;
@@ -389,31 +521,53 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     const settings = append2("a", notes, "\u7BA1\u7406\u8FDE\u63A5");
     settings.href = "#accounts";
     settings.className = "manage";
-    action2("\u95EE\u4E00\u5708", async () => {
+    async function submit(useCard) {
       const question = field.value.trim();
       if (!question || Array.from(question).length > 4e3) throw Error("\u8BF7\u586B\u5199 1 \u81F3 4000 \u5B57\u7684\u95EE\u9898\u3002");
+      if (g !== generation || field.disabled) return;
+      if (useCard && JSON.stringify(savedCard()) !== JSON.stringify(card)) {
+        compose(seq, states, secretary);
+        status2.textContent = "\u672C\u673A\u77ED\u5361\u5DF2\u66F4\u6539\uFF0C\u8BF7\u786E\u8BA4\u540E\u518D\u63D0\u95EE\u3002";
+        return;
+      }
       field.disabled = true;
       settings.hidden = true;
+      actions2.replaceChildren();
       status2.textContent = "\u6B63\u5728\u6838\u5BF9\u767B\u5F55\u5E76\u63D0\u4EA4\u2026";
       try {
-        await request2("ask", { question, seq: seq + 1 });
+        await request2("ask", { question, seq: seq + 1, ...useCard ? { card: card.text, secretary } : {} });
         if (g !== generation) return;
         draft2 = "";
         await open();
       } catch (e) {
         if (g === generation) failed(e);
       }
+    }
+    action2("\u95EE\u4E00\u5708", () => submit(Boolean(card)));
+    if (card) action2("\u8FD9\u6B21\u4E0D\u5E26\u5361", () => submit(false));
+    else if (!saved && cardVersion === 1) action2("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
+      location.hash = "card";
     });
+    if (saved) {
+      const manage = append2("a", notes, "\u67E5\u770B\u6216\u5220\u9664\u77ED\u5361");
+      manage.href = "#manage";
+      manage.className = "manage";
+      manage.onclick = (e) => {
+        e.preventDefault();
+        if (!field.disabled) manageCard(seq, states, secretary);
+      };
+    }
   }
   function result2({ job, seq, secretary }) {
     const g = show(job.conclusion ? "\u79D8\u4E66\u7ED3\u8BBA" : job.failed ? "\u8BA8\u8BBA\u672A\u5B8C\u6210" : "\u95EE\u4E00\u5708", names[secretary] + " \u603B\u7ED3 \xB7 " + job.stage);
+    if (job.personalized && job.conclusion) append2("p", notes, "\u5DF2\u5411\u79D8\u4E66\u63D0\u4F9B\u77ED\u5361\u3002\u662F\u5426\u91C7\u7528\u53D6\u51B3\u4E8E\u95EE\u9898\u3002");
     for (const line of job.conclusion ?? []) append2("p", content2, line).className = "conclusion";
     for (const [field, label] of [["answers", "\u72EC\u7ACB\u56DE\u7B54"], ["replies", "\u56DE\u5E94\u5206\u6B67"]]) {
       if (!job[field]) continue;
       const details = append2("details", content2);
       append2("summary", details, label);
-      for (const [key, text2] of Object.entries(job[field])) {
-        append2("h3", details, names[key]);
+      for (const [key2, text2] of Object.entries(job[field])) {
+        append2("h3", details, names[key2]);
         append2("p", details, text2);
       }
     }
@@ -434,7 +588,10 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       }
     }
   }
-  return { open, leave };
+  return { open, prepareCard, leave: () => {
+    leave();
+    cardFlow = null;
+  } };
 }
 
 // site/visit.mjs
@@ -1996,10 +2153,10 @@ var CapacitorCookiesPluginWeb = class extends WebPlugin {
     cookies.split(";").forEach((cookie) => {
       if (cookie.length <= 0)
         return;
-      let [key, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
-      key = decode2(key).trim();
+      let [key2, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
+      key2 = decode2(key2).trim();
       value = decode2(value).trim();
-      cookieMap[key] = value;
+      cookieMap[key2] = value;
     });
     return cookieMap;
   }
@@ -2055,8 +2212,8 @@ var readBlobAsBase64 = async (blob) => new Promise((resolve, reject) => {
 var normalizeHttpHeaders = (headers = {}) => {
   const originalKeys = Object.keys(headers);
   const loweredKeys = Object.keys(headers).map((k) => k.toLocaleLowerCase());
-  const normalized = loweredKeys.reduce((acc, key, index) => {
-    acc[key] = headers[originalKeys[index]];
+  const normalized = loweredKeys.reduce((acc, key2, index) => {
+    acc[key2] = headers[originalKeys[index]];
     return acc;
   }, {});
   return normalized;
@@ -2065,19 +2222,19 @@ var buildUrlParams = (params, shouldEncode = true) => {
   if (!params)
     return null;
   const output = Object.entries(params).reduce((accumulator, entry) => {
-    const [key, value] = entry;
+    const [key2, value] = entry;
     let encodedValue;
     let item;
     if (Array.isArray(value)) {
       item = "";
       value.forEach((str) => {
         encodedValue = shouldEncode ? encodeURIComponent(str) : str;
-        item += `${key}=${encodedValue}&`;
+        item += `${key2}=${encodedValue}&`;
       });
       item.slice(0, -1);
     } else {
       encodedValue = shouldEncode ? encodeURIComponent(value) : value;
-      item = `${key}=${encodedValue}`;
+      item = `${key2}=${encodedValue}`;
     }
     return `${accumulator}&${item}`;
   }, "");
@@ -2091,19 +2248,19 @@ var buildRequestInit = (options2, extra = {}) => {
     output.body = options2.data;
   } else if (type.includes("application/x-www-form-urlencoded")) {
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(options2.data || {})) {
-      params.set(key, value);
+    for (const [key2, value] of Object.entries(options2.data || {})) {
+      params.set(key2, value);
     }
     output.body = params.toString();
   } else if (type.includes("multipart/form-data") || options2.data instanceof FormData) {
     const form = new FormData();
     if (options2.data instanceof FormData) {
-      options2.data.forEach((value, key) => {
-        form.append(key, value);
+      options2.data.forEach((value, key2) => {
+        form.append(key2, value);
       });
     } else {
-      for (const key of Object.keys(options2.data)) {
-        form.append(key, options2.data[key]);
+      for (const key2 of Object.keys(options2.data)) {
+        form.append(key2, options2.data[key2]);
       }
     }
     output.body = form;
@@ -2147,8 +2304,8 @@ var CapacitorHttpPluginWeb = class extends WebPlugin {
         data = await response.text();
     }
     const headers = {};
-    response.headers.forEach((value, key) => {
-      headers[key] = value;
+    response.headers.forEach((value, key2) => {
+      headers[key2] = value;
     });
     return {
       data,
@@ -2370,6 +2527,8 @@ var request = "";
 var answerDraft = "";
 var epoch = 0;
 var budget = 768;
+var connectedPage = () => location.pathname.endsWith("/ask.html");
+var activation = null;
 var bytes2 = (text2) => new TextEncoder().encode(text2).length;
 function screen(title, hint, home = false) {
   if (!home && !history.state?.runawayFlow) history.pushState({ runawayFlow: true }, "", "");
@@ -2427,7 +2586,8 @@ function code(text2) {
   return append("pre", content, text2);
 }
 function source() {
-  screen("\u8D34\u4E00\u6BB5\u4F60\u548C\u52A9\u624B\u7684\u5BF9\u8BDD", "\u6311\u4E00\u6BB5\u4F60\u7EA0\u6B63\u8FC7\u52A9\u624B\u7684\u5BF9\u8BDD\uFF0C\u628A\u4F60\u5728\u610F\u7684\u4E8B\u505A\u6210\u77ED\u5361\uFF0C\u5E26\u53BB\u4E0B\u4E00\u4E2A\u804A\u5929\u3002\u6750\u6599\u7559\u5728\u672C\u9875\u3002", true);
+  activation = null;
+  screen("\u8D34\u4E00\u6BB5\u4F60\u548C\u52A9\u624B\u7684\u5BF9\u8BDD", "\u6311\u4E00\u6BB5\u4F60\u7EA0\u6B63\u8FC7\u52A9\u624B\u7684\u5BF9\u8BDD\uFF0C\u628A\u4F60\u5728\u610F\u7684\u4E8B\u505A\u6210\u77ED\u5361\uFF0C\u5E26\u53BB\u4E0B\u4E00\u4E2A\u804A\u5929\u3002\u786E\u8BA4\u53D1\u9001\u524D\uFF0C\u6750\u6599\u7559\u5728\u672C\u9875\u3002", true);
   const field = textarea("\u5728\u8FD9\u91CC\u7C98\u8D34\u5BF9\u8BDD", draft);
   const file = document.createElement("input");
   file.type = "file";
@@ -2569,13 +2729,34 @@ function prepare(raw) {
   request = session.prepare(raw, "trajectory", budget);
   answerDraft = "";
   recordVisit("ready");
-  screen("\u7528\u54EA\u4E2A\u804A\u5929\u5DE5\u5177\uFF1F", "\u8BF7\u6C42\u4F1A\u5305\u542B\u4E0B\u9762\u8FD9\u6BB5\u6750\u6599\u3002\u70B9\u4E00\u4E0B\u590D\u5236\u5E76\u6253\u5F00\u804A\u5929\uFF0C\u7531\u4F60\u7C98\u8D34\u53D1\u9001\u3002\u65E0\u9700 API key\u3002");
-  action("\u7528 ChatGPT", () => launch("https://chatgpt.com/"));
-  action("\u7528 Claude", () => launch("https://claude.ai/new"));
   const labels2 = { user: "\u6211", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
   const excerpt = session.prepared.sources.sources.map((s) => labels2[s.role] + "\uFF1A" + s.text).join("\n\n");
-  const preview = code(excerpt);
-  preview.className = "excerpt";
+  function manual() {
+    screen("\u7528\u54EA\u4E2A\u804A\u5929\u5DE5\u5177\uFF1F", "\u8BF7\u6C42\u4F1A\u5305\u542B\u4E0B\u9762\u8FD9\u6BB5\u6750\u6599\u3002\u70B9\u4E00\u4E0B\u590D\u5236\u5E76\u6253\u5F00\u804A\u5929\uFF0C\u7531\u4F60\u7C98\u8D34\u53D1\u9001\u3002\u65E0\u9700 API key\u3002");
+    action("\u7528 ChatGPT", () => launch("https://chatgpt.com/"));
+    action("\u7528 Claude", () => launch("https://claude.ai/new"));
+    code(excerpt).className = "excerpt";
+  }
+  if (!connectedPage()) return manual();
+  return ask.prepareCard({
+    prompt: request,
+    excerpt,
+    manual,
+    back: source,
+    accept: (answer) => {
+      importReply(answer);
+      if (!session.answer.claims.length) throw Error("\u8FD9\u6BB5\u5BF9\u8BDD\u6CA1\u6709\u53EF\u6838\u5BF9\u7684\u504F\u597D\uFF0C\u8BF7\u9009\u4E00\u6BB5\u4F60\u660E\u786E\u8868\u8FBE\u8FC7\u53D6\u820D\u7684\u5BF9\u8BDD\u3002");
+    },
+    clear: () => {
+      session.reset();
+      draft = request = answerDraft = "";
+      clip = activation = null;
+    },
+    display: (next) => {
+      activation = next;
+      result();
+    }
+  });
 }
 async function launch(url) {
   const writing = copyText(request);
@@ -2608,6 +2789,16 @@ async function launch(url) {
   link("\u6253\u5F00\u804A\u5929", url);
   action("\u6211\u62FF\u5230\u56DE\u590D\u4E86", receive);
 }
+function importReply(value) {
+  recordVisit("reply");
+  let reply = value;
+  if (bytes2(reply) <= 512e3) {
+    const fences = [...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
+    if (fences.length === 1) reply = fences[0][1];
+  }
+  session.importAnswer(reply);
+  recordVisit("valid");
+}
 function receive() {
   screen("\u628A\u804A\u5929\u56DE\u590D\u8D34\u56DE\u6765", "\u6574\u6BB5\u590D\u5236\u5373\u53EF\uFF0C\u7F51\u9875\u4F1A\u81EA\u52A8\u6838\u5BF9\u51FA\u5904\u5E76\u6253\u5F00\u77ED\u5361\u3002");
   const field = textarea("\u5728\u8FD9\u91CC\u7C98\u8D34\u5B8C\u6574\u56DE\u590D", answerDraft);
@@ -2615,14 +2806,7 @@ function receive() {
   async function check() {
     if (!field.isConnected || !field.value.trim()) return;
     try {
-      recordVisit("reply");
-      let reply = field.value;
-      if (bytes2(reply) <= 512e3) {
-        const fences = [...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
-        if (fences.length === 1) reply = fences[0][1];
-      }
-      session.importAnswer(reply);
-      recordVisit("valid");
+      importReply(field.value);
       result();
     } catch (e) {
       recordVisit("rejected");
@@ -2645,18 +2829,24 @@ function receive() {
     timer = setTimeout(check, 220);
   };
 }
-function result() {
+function result(exportOnly = false) {
   const prompt = session.portable?.text ?? BOUNDARY + session.body + "\n";
-  screen(session.answer?.name ?? "\u4F60\u7684\u968F\u8EAB\u77ED\u5361", "\u8BFB\u4E00\u904D\uFF0C\u7B26\u5408\u4F60\u7684\u610F\u601D\u5C31\u590D\u5236\u7ED9\u4E0B\u4E00\u4E2A\u52A9\u624B\u3002");
+  const activate = activation && !exportOnly;
+  screen(session.answer?.name ?? "\u4F60\u7684\u968F\u8EAB\u77ED\u5361", activate ? "\u542F\u7528\u540E\uFF0C\u8FD9\u5F20\u5361\u4F1A\u4FDD\u5B58\u5728\u672C\u6D4F\u89C8\u5668\u5E76\u66FF\u6362\u65E7\u5361\u3002\u4EE5\u540E\u53EA\u5728\u603B\u7ED3\u65F6\u4EA4\u7ED9 " + activation.name + "\uFF0C\u4E0D\u5E26\u539F\u5BF9\u8BDD\u3002\u5171\u7528\u7535\u8111\u8BF7\u52FF\u4FDD\u5B58\u3002" : "\u8BFB\u4E00\u904D\uFF0C\u7B26\u5408\u4F60\u7684\u610F\u601D\u5C31\u590D\u5236\u7ED9\u4E0B\u4E00\u4E2A\u52A9\u624B\u3002");
   code(prompt);
-  action("\u590D\u5236\u77ED\u5361", async () => {
-    await copyText(prompt);
-    recordVisit("copied");
-    screen("\u77ED\u5361\u5DF2\u590D\u5236", "\u8D34\u8FDB\u65B0\u804A\u5929\u5C31\u80FD\u7528\u3002\u5982\u679C\u60F3\u770B\u5B83\u4ECE\u54EA\u53E5\u539F\u8BDD\u91CC\u5B66\u5230\u4E86\u4EC0\u4E48\uFF0C\u4E5F\u53EF\u4EE5\u5728\u8FD9\u91CC\u6838\u5BF9\u3002");
+  if (activate) {
+    action("\u7528\u8FD9\u5F20\u5361\u95EE\u4E00\u5708", () => activation.use(prompt));
+    action("\u590D\u5236\u6216\u5BFC\u51FA", () => result(true));
+  } else {
+    action("\u590D\u5236\u77ED\u5361", async () => {
+      await copyText(prompt);
+      recordVisit("copied");
+      screen("\u77ED\u5361\u5DF2\u590D\u5236", "\u8D34\u8FDB\u65B0\u804A\u5929\u5C31\u80FD\u7528\u3002\u5982\u679C\u60F3\u770B\u5B83\u4ECE\u54EA\u53E5\u539F\u8BDD\u91CC\u5B66\u5230\u4E86\u4EC0\u4E48\uFF0C\u4E5F\u53EF\u4EE5\u5728\u8FD9\u91CC\u6838\u5BF9\u3002");
+      action("\u5BFC\u51FA\u6216\u5206\u4EAB", options);
+      action("\u6838\u5BF9\u8FD9\u5F20\u5361", inspect);
+    });
     action("\u5BFC\u51FA\u6216\u5206\u4EAB", options);
-    action("\u6838\u5BF9\u8FD9\u5F20\u5361", inspect);
-  });
-  action("\u5BFC\u51FA\u6216\u5206\u4EAB", options);
+  }
   if (session.answer?.claims.length) {
     const notes = byId("notes");
     append("h2", notes, "\u5361\u91CC\u7684\u5224\u65AD\u6765\u81EA\u8FD9\u91CC");
@@ -2734,16 +2924,32 @@ function inspect() {
 var ask = createAsk({ screen, append, action, textarea, content, actions, status, notes: byId("notes") });
 function route() {
   ask.leave();
-  if (location.pathname.endsWith("/ask.html")) return ask.open();
+  if (connectedPage() && location.hash !== "#card") return ask.open();
   if (location.hash === "#ask" || location.hash === "#accounts") return location.replace("./ask.html" + location.hash);
   if (location.hash === "#card") return source();
   screen("\u4F60\u60F3\u505A\u4EC0\u4E48\uFF1F", "\u7528\u5E73\u65F6\u7684 AI \u804A\u5929\u5DE5\u5177\uFF0C\u628A\u5BF9\u8BDD\u505A\u6210\u77ED\u5361\uFF0C\u6216\u4E00\u8D77\u8BA8\u8BBA\u4E00\u4E2A\u95EE\u9898\u3002", true);
   action("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
-    location.hash = "card";
+    if (location.origin === "https://zichengxu.com") location.href = "./ask.html#card";
+    else location.hash = "card";
   });
   action("\u95EE\u4E00\u5708", () => {
     location.href = "./ask.html";
   });
+  if (savedCard()) {
+    const notes = byId("notes");
+    const clear = append("a", notes, "\u5220\u9664\u672C\u6D4F\u89C8\u5668\u4FDD\u5B58\u7684\u77ED\u5361");
+    clear.href = "#forget";
+    clear.className = "manage";
+    clear.onclick = (e) => {
+      e.preventDefault();
+      screen("\u5220\u9664\u77ED\u5361\uFF1F", "\u53EA\u6E05\u9664\u8FD9\u4E2A\u6D4F\u89C8\u5668\u4FDD\u5B58\u7684\u77ED\u5361\uFF0C\u4E0D\u5F71\u54CD\u5DF2\u5BFC\u51FA\u7684\u6587\u4EF6\u3002");
+      action("\u786E\u8BA4\u5220\u9664", () => {
+        forgetCard();
+        route();
+      });
+      action("\u8FD4\u56DE", route);
+    };
+  }
 }
 window.addEventListener("popstate", route);
 recordVisit("opened");
