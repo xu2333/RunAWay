@@ -86,3 +86,9 @@ footer.site p { margin: 0 0 4px; }
   .row { flex-direction: column; gap: 0; }
   .posts time { order: -1; font-size: 13px; }
 }
+
+/* rss page */
+.prose p.feed { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.prose p.feed code { font-size: 15px; padding: 8px 12px; border-radius: 10px; word-break: break-all; }
+.prose p.feed button { font: 500 15px var(--font); color: #fff; background: var(--link); border: 0; border-radius: 980px; padding: 7px 16px; cursor: pointer; }
+.prose p.feed button:hover { opacity: .85; }

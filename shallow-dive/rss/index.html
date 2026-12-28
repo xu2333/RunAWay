@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSS 订阅 · 浅入浅出 Shallow Dive</title>
+<meta name="description" content="订阅浅入浅出的 RSS">
+<meta property="og:title" content="RSS 订阅 · 浅入浅出 Shallow Dive">
+<meta property="og:description" content="订阅浅入浅出的 RSS">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zichengxu.com/shallow-dive/rss/">
+<link rel="canonical" href="https://zichengxu.com/shallow-dive/rss/">
+<link rel="stylesheet" href="../style.css">
+<link rel="alternate" type="application/rss+xml" title="浅入浅出 Shallow Dive" href="../feed.xml">
+</head>
+<body class="article">
+<header class="site wrap"><a class="brand" href="../">← 浅入浅出</a></header>
+<main class="wrap">
+<article>
+<header class="hero">
+<h1>RSS 订阅</h1>
+<p class="meta">新文章发布后，会自动出现在你的阅读器里。</p>
+</header>
+<div class="prose">
+<p>复制下面的地址，粘贴到你常用的 RSS 阅读器里添加订阅，比如 NetNewsWire、Reeder、Feedly 或 Inoreader。</p>
+<p class="feed"><code id="feed">https://zichengxu.com/shallow-dive/feed.xml</code><button type="button" id="copy">复制</button></p>
+</div>
+</article>
+</main>
+<script>
+document.getElementById('copy').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(document.getElementById('feed').textContent); e.target.textContent = '已复制'; }
+  catch { getSelection().selectAllChildren(document.getElementById('feed')); }
+});
+</script>
+<footer class="site wrap">
+<p>悲观者永远正确，乐观者永远乐观。</p>
+<p class="links"><a href="../rss/">RSS</a><a href="https://github.com/xu2333/shallow-dive">GitHub</a><a href="https://zichengxu.com/">zichengxu.com</a></p>
+</footer>
+</body>
+</html>
