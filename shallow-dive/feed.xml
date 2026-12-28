@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>浅入浅出 Shallow Dive</title><link>https://zichengxu.com/shallow-dive/</link><description>浅入浅出系列文章合集</description><language>zh-CN</language>
 <item><title>浅入浅出&lt;Language as Cash&gt;</title><link>https://zichengxu.com/shallow-dive/language-as-cash/</link><guid>https://zichengxu.com/shallow-dive/language-as-cash/</guid>
-<pubDate>Mon, 12 Oct 2026 00:00:00 +0000</pubDate><description>开宗明义。本文始于一个观察：我把自己做原神日常的录屏和操作记录交给了 agent，它能把每一步讲明白，却还不能稳定替我做。为什么一个比解 NS 方程容易一百万倍的事情，agent 还学不会？顺着这个落差往下想，问题反而调了个头：人教 age…</description></item>
+<pubDate>Mon, 12 Oct 2026 00:00:00 +0000</pubDate><description>语言是人类为“脑子不能复制”交的税；agent 的分身之间本可以免税，今天的 multi-agent 却在一家人之间当面点钞。</description></item>
 <item><title>浅入浅出&lt;Action as Debt&gt;</title><link>https://zichengxu.com/shallow-dive/action-as-debt/</link><guid>https://zichengxu.com/shallow-dive/action-as-debt/</guid>
-<pubDate>Mon, 13 Jul 2026 00:00:00 +0000</pubDate><description>开宗明义。本文始于一个观察：人类听古风歌时，对生造词有惊人的容错能力。问题是，同样一次含糊的理解，为什么在听歌时几乎没有影响，到了 agent 手里却可能越走越偏？顺着这个问题，得到本文的两个暴论：(1) LLM 已经很会意会，但 agen…</description></item>
+<pubDate>Mon, 13 Jul 2026 00:00:00 +0000</pubDate><description>LLM 已经很会意会，但 agent 还不会分清“大概如此”和“按此执行”；长程任务不是败在某一步猜错，而是败在之后的每一步都押它没有猜错。</description></item>
 </channel></rss>
