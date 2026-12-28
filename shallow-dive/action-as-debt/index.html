@@ -13,12 +13,15 @@
 <link rel="stylesheet" href="../style.css">
 <link rel="alternate" type="application/rss+xml" title="浅入浅出 Shallow Dive" href="../feed.xml">
 </head>
-<body>
-<header class="site"><a href="../">浅入浅出 Shallow Dive</a></header>
-<main>
+<body class="article">
+<header class="site wrap"><a class="brand" href="../">← 浅入浅出</a></header>
+<main class="wrap">
 <article>
-<h1>浅入浅出&lt;Action as Debt&gt;</h1>
-<p class="date"><time datetime="2026-07-13">Jul 13, 2026</time></p>
+<header class="hero">
+<h1><span class="xy"><span class="x">Action</span> <em class="as">as</em> <span class="y">Debt</span></span></h1>
+<p class="meta">No.01 · <time datetime="2026-07-13">2026-07-13</time> · 11 分钟</p>
+</header>
+<div class="prose">
 <blockquote>
 <p>Claude起草，GPT审阅，作者润色</p>
 </blockquote>
@@ -33,13 +36,13 @@
 <p>而同一个模型一旦被装进 agent 的 harness，情况就变了。它生成的软解释往往会直接进入后面的规划和工具调用，于是“听起来大概是这样”，很自然地变成了“那就照这个做”。理解本身未必变差。真正改变的，是这句话开始影响现实了。这个差距在听歌时毫无后果，但请记住它——下一幕，债主就要上门了。</p>
 <h2 id="故事二从听歌到干活-the-interest-begins">故事二：从听歌到干活 The Interest Begins</h2>
 <p>听错歌词的代价接近于零。你把“霜聆”理解歪了，没有任何东西会爆炸，顶多多年后在 KTV 被朋友嘲笑。代价低不只是因为运气好，更重要的是输出接口不同：</p>
-<p><strong>诗歌允许意义悬浮，工具调用要求参数落地。</strong></p>
+<p class="key"><strong>诗歌允许意义悬浮，工具调用要求参数落地。</strong></p>
 <p>从悬浮到落地之间，有一个很容易被忽略的瞬间：模型原本只是给出了一个可能的解释，系统却开始允许后面的步骤把它当作依据。文件名被填进参数，实验分支被选中，邮件收件人被确定。在此之前，它只是几种可能性中的一种；在此之后，它变成了整条执行轨迹默认继承的前提。</p>
 <p>我们可以把这个瞬间叫作“绑定”。绑定不是模型“想出了一个意思”，而是系统决定按照这个意思继续往下走。它把“大概如此”转化成了“按此执行”。从这里开始，事情突然有了一点会计意义。系统其实是在拿“这个假设大概是真的”作抵押，先把行动做了；此后每多一个下游步骤依赖它，将来撤销的成本就更高一点。猜对的时候，这笔账像从未存在；猜错的时候，账单却总喜欢挑最晚、也最贵的时候寄来。我们可以给这个概念起一个不太严谨、但足够好记的名字：Action as Debt，行动即负债。</p>
 <p>现在换一个场景。你对 agent 说：“把上次那个实验的问题处理一下”。这句话的模糊程度，和一句古风歌词不相上下：哪次实验？哪个问题？处理到什么程度？人类同事接到这句话，也未必立刻知道答案，但接下来他会做一件成本低到几乎看不见的事：“你是说 checkpoint 那个 bug 吗？”五秒钟，省掉一下午返工。听歌时当然相反：想象一个 agent 在你单曲循环时弹窗“请确认 霜聆 的指称语义”——唯一合理的回应是卸载。</p>
 <p>人类工作环境之所以容得下大量模糊，不是因为每个人都拥有超凡的语义理解力，而是因为这种修复回路便宜得惊人：话没听明白，随时可以问一句。模糊从来没有消失，只是在人类协作里，它通常来不及滚成一笔大账。Agent 呢？它经常把多种可能压成一个假设，然后开始执行。一次早期误判会改变后续能看到什么证据、会做什么实验、会把什么写进记忆，最后让整条轨迹沿着错误方向越来越自洽：错误开始替自己挑选证据，一次误判就这样完成了自我加固。</p>
 <p>如果把这种误判记成一笔账，大概长这样：</p>
-<p><strong>认知负债 ≈ P(假设错误 | 当前证据) × 此刻撤销它的成本</strong></p>
+<p class="key"><strong>认知负债 ≈ P(假设错误 | 当前证据) × 此刻撤销它的成本</strong></p>
 <p>前一项来自不知道，后一项来自已经走太远。澄清问题和区分性实验可以压低前一项；sandbox、checkpoint 和 rollback 可以压低后一项。真正麻烦的是，下游每增加一层依赖，撤销成本就可能再涨一格：从数据预处理、实验矩阵到评价指标，最后连结论都是在这个假设上面长出来的。等你终于发现地基有问题，最理性的短期选择可能已经不是回头，而是继续往上盖。所以，假设本身不是债。一个尚未验证的假设，只有在被拿去支撑行动、又不断获得下游依赖之后，才开始变成债。</p>
 <p>但等等，agentic coding 不是已经很能打了吗？模型在代码库里横冲直撞，每一步都果断行动，怎么没见天天爆发债务危机？因为 sandbox 里的 coding 是一个相对低息的环境：模型有很强的 code prior，编译器、类型检查和测试提供了密集但不完备的 verifier，多数错误几秒到几分钟内就会暴露，版本控制和 sandbox 又让大部分修改可以 rollback——错账暴露得早，撤销成本有上限。(已经发出去的邮件、执行完的数据库迁移和烧掉的 GPU 小时当然不在保修范围内，但典型 coding benchmark 会很贴心地把这些从评分里拿掉)。所以 coding agent 敢果断，不全是因为信用好，也是因为银行风控好。我们很容易只看见强 prior，误以为“知道得够多，就可以一路猛冲”；实际上撑起猛冲的，是整套还款基础设施。前沿研究则是这套基础设施最容易同时失灵的地方：正确假设可能根本不在模型最初列出的候选里，没有编译器替你宣判，对账单一个月才来一次，被带偏的方向也没有 git revert。模型却带着 coding 环境里养成的免息分期习惯，闯进了这个高息市场。它不是不聪明，只是拿错了利率表。</p>
 <p>而且这个市场正在变得更危险：模型越强，单位时间里能建立的下游依赖就越多。它会减少每一步的错，也会在被纠正之前走完更多步——如果结算的速度没有跟上，账上未验证的假设反而越积越多。</p>
@@ -60,10 +63,14 @@
 <p>而当 agent 开始拥有长期记忆，这本账甚至不会随任务结束自动清零——不过，那是下一篇的债了。</p>
 <p>悲观者永远正确，乐观者永远乐观。下期见！</p>
 
-<p class="source"><a href="https://github.com/xu2333/shallow-dive/blob/main/action-as-debt/README.md">在 GitHub 查看源文件</a></p>
+</div>
+<p class="source"><a href="https://github.com/xu2333/shallow-dive/blob/main/action-as-debt/README.md">源文件</a></p>
 </article>
-<nav class="pager"><span></span><a class="newer" href="../language-as-cash/">浅入浅出&lt;Language as Cash&gt; →</a></nav>
+<nav class="pager"><span></span><a class="newer" href="../language-as-cash/"><small>下一期</small><span class="xy"><span class="x">Language</span> <em class="as">as</em> <span class="y">Cash</span></span></a></nav>
 </main>
-<footer class="site"><a href="../">全部文章</a> · <a href="../feed.xml">RSS</a> · <a href="https://github.com/xu2333/shallow-dive">GitHub</a> · <a href="https://zichengxu.com/">zichengxu.com</a></footer>
+<footer class="site wrap">
+<p>悲观者永远正确，乐观者永远乐观。</p>
+<p class="links"><a href="../feed.xml">RSS</a><a href="https://github.com/xu2333/shallow-dive">GitHub</a><a href="https://zichengxu.com/">zichengxu.com</a></p>
+</footer>
 </body>
 </html>
