@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RSS 订阅 · 浅入浅出 Shallow Dive</title>
+<title>订阅 · 浅入浅出 Shallow Dive</title>
 <meta name="description" content="订阅浅入浅出的 RSS">
-<meta property="og:title" content="RSS 订阅 · 浅入浅出 Shallow Dive">
+<meta property="og:title" content="订阅 · 浅入浅出 Shallow Dive">
 <meta property="og:description" content="订阅浅入浅出的 RSS">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://zichengxu.com/shallow-dive/rss/">
@@ -15,22 +15,22 @@
 </head>
 <body class="article">
 <header class="site wrap"><a class="brand" href="../">← 浅入浅出</a></header>
-<main class="wrap">
-<article>
-<header class="hero">
-<h1>RSS 订阅</h1>
-<p class="meta">新文章发布后，会自动出现在你的阅读器里。</p>
+<main class="wrap index">
+<header class="intro">
+<h1>订阅</h1>
+<p>用 RSS 阅读器订阅，新文章会自动送到。</p>
 </header>
-<div class="prose">
-<p>复制下面的地址，粘贴到你常用的 RSS 阅读器里添加订阅，比如 NetNewsWire、Reeder、Feedly 或 Inoreader。</p>
-<p class="feed"><code id="feed">https://zichengxu.com/shallow-dive/feed.xml</code><button type="button" id="copy">复制</button></p>
+<div class="feed-row">
+<span class="feed-url" id="feed" data-url="https://zichengxu.com/shallow-dive/feed.xml">zichengxu.com/shallow-dive/feed.xml</span>
+<button type="button" id="copy">复制</button>
 </div>
-</article>
+<p class="hint">NetNewsWire、Reeder、Feedly 等阅读器都能用。</p>
 </main>
 <script>
 document.getElementById('copy').addEventListener('click', async e => {
-  try { await navigator.clipboard.writeText(document.getElementById('feed').textContent); e.target.textContent = '已复制'; }
-  catch { getSelection().selectAllChildren(document.getElementById('feed')); }
+  const f = document.getElementById('feed');
+  try { await navigator.clipboard.writeText(f.dataset.url); e.target.textContent = '已复制'; setTimeout(() => e.target.textContent = '复制', 1600); }
+  catch { getSelection().selectAllChildren(f); }
 });
 </script>
 <footer class="site wrap">

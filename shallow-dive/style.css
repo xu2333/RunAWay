@@ -88,7 +88,8 @@ footer.site p { margin: 0 0 4px; }
 }
 
 /* rss page */
-.prose p.feed { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.prose p.feed code { font-size: 15px; padding: 8px 12px; border-radius: 10px; word-break: break-all; }
-.prose p.feed button { font: 500 15px var(--font); color: #fff; background: var(--link); border: 0; border-radius: 980px; padding: 7px 16px; cursor: pointer; }
-.prose p.feed button:hover { opacity: .85; }
+.feed-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -12px; padding: 14px 12px; border-radius: 12px; background: var(--hover); }
+.feed-url { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+#copy { flex: none; font: 400 15px var(--font); color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; }
+#copy:hover { text-decoration: underline; }
+.hint { margin: 12px 0 0; font-size: 13px; color: var(--faint); }
