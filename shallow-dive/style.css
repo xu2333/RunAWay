@@ -93,3 +93,5 @@ footer.site p { margin: 0 0 4px; }
 #copy { flex: none; font: 400 15px var(--font); color: var(--link); background: none; border: 0; padding: 0; cursor: pointer; }
 #copy:hover { text-decoration: underline; }
 .hint { margin: 12px 0 0; font-size: 13px; color: var(--faint); }
+footer.site .note { margin-top: 12px; font-size: 12px; }
+footer.site .note a:hover { color: var(--fg); }

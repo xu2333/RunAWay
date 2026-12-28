@@ -76,6 +76,24 @@
 <footer class="site wrap">
 <p>悲观者永远正确，乐观者永远乐观。</p>
 <p class="links"><a href="../rss/">RSS</a><a href="https://github.com/xu2333/shallow-dive">GitHub</a><a href="https://zichengxu.com/">zichengxu.com</a></p>
+<p class="note">本站用 <a href="https://www.goatcounter.com/">GoatCounter</a> 统计访问次数，不使用 cookie。</p>
 </footer>
+<script data-goatcounter="https://zichengxu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var end = document.querySelector('article .source');
+  if (!end || !('IntersectionObserver' in window)) return;
+  var done = false;
+  new IntersectionObserver(function (entries, obs) {
+    if (done || !entries[0].isIntersecting) return;
+    done = true; obs.disconnect();
+    (function send(n) {
+      if (window.goatcounter && window.goatcounter.count) {
+        window.goatcounter.count({ path: 'read' + location.pathname, title: 'Read: ' + document.title, event: true });
+      } else if (n < 20) { setTimeout(function () { send(n + 1); }, 500); }
+    })(0);
+  }).observe(end);
+})();
+</script>
 </body>
 </html>
