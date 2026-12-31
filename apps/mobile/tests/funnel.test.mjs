@@ -41,8 +41,8 @@ test('local funnel distinguishes departure, first-pass success and return after 
     if (pathway!=='landing') await page.getByRole('textbox').fill(fixture.dialogue);
     if (!['landing','typing'].includes(pathway)) {
       await page.getByRole('button',{name:'用这段对话'}).click();
-      await page.getByRole('button',{name:'用 Claude'}).click();
-      await page.getByRole('heading',{name:'请求已复制'}).waitFor();
+      await page.getByRole('button',{name:'复制并打开 Claude'}).click();
+      await page.getByRole('heading',{name:'内容已复制'}).waitFor();
     }
     if (['first-pass','repaired'].includes(pathway)) {
       await page.getByRole('button',{name:'我拿到回复了'}).click();
@@ -53,8 +53,8 @@ test('local funnel distinguishes departure, first-pass success and return after 
       await page.getByRole('textbox').fill(JSON.stringify(fixture.answer));
       await page.getByRole('heading',{name:fixture.answer.name}).waitFor();
       if (pathway==='first-pass') {
-        await page.getByRole('button',{name:'复制短卡'}).click();
-        await page.getByRole('heading',{name:'短卡已复制'}).waitFor();
+        await page.getByRole('button',{name:'复制这段话'}).click();
+        await page.getByRole('heading',{name:'偏好已复制'}).waitFor();
       } else {
         await page.getByRole('button',{name:'导出或分享'}).click();
         await page.getByRole('button',{name:'导出到项目'}).click();

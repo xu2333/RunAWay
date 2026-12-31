@@ -38,7 +38,6 @@ for (const [source,output] of targets) {
   // Allow only the discussion page to reach the loopback connector.
   if(source==='site')await writeFile(path.join(root,output,'ask.html'),page
     .replace("connect-src 'none'",'connect-src http://127.0.0.1:8784 http://127.0.0.1:8785')
-    .replace('RunAWay · 随身短卡与问一圈','问一圈 · RunAWay')
     .replace('网页会在本机读取材料。','以连接本机订阅。'));
   await copyFile(path.join(root,source,'style.css'),path.join(root,output,'style.css'));
   await copyFile(path.join(root,'assets/icon.svg'),path.join(root,output,'icon.svg'));

@@ -51,15 +51,17 @@ function chooser(label,options){
 function code(text){return append('pre',content,text);}
 function source(){
   activation=null;
-  screen('贴一段你和助手的对话','挑一段你纠正过助手的对话，把你在意的事做成短卡，带去下一个聊天。确认发送前，材料留在本页。',true);
-  const field=textarea('在这里粘贴对话',draft);
+  screen('粘贴一段聊天记录','找一段你提过要求的对话，比如「回答短一点，先给结论」。我们会把你的要求整理成一段话，下次开新聊天时直接粘贴就行。',true);
+  append('p',byId('notes'),'这一步不会发送聊天记录。请先删掉不想分享的内容。');
+  const field=textarea('粘贴聊天记录',draft);
+  field.placeholder='把你说的话和对方的回复一起粘贴到这里';
   const file=document.createElement('input');
   file.type='file';file.hidden=true;file.accept='.zip,.json,.jsonl,.md,.txt';content.append(file);
-  const next=action(draft.trim()?'用这段对话':'或从文件导入',()=>{
+  const next=action(draft.trim()?'用这段对话':'选择聊天记录文件',()=>{
     if(draft.trim()){recordVisit('source');return intake(draft);}
     file.click();
   });
-  field.oninput=()=>{draft=field.value;if(draft.trim())recordVisit('input');if(clip?.plain!==draft)clip=null;next.textContent=draft.trim()?'用这段对话':'或从文件导入';status.textContent='';};
+  field.oninput=()=>{draft=field.value;if(draft.trim())recordVisit('input');if(clip?.plain!==draft)clip=null;next.textContent=draft.trim()?'用这段对话':'选择聊天记录文件';status.textContent='';};
   field.onpaste=e=>{
     const plain=e.clipboardData?.getData('text/plain')??'';
     const messages=clipboardMessages(plain,e.clipboardData?.getData('text/html')??'');
@@ -79,14 +81,14 @@ function source(){
   };
 }
 function chooseChat(chats){
-  if(!chats.length)throw Error('文件里没有可用的文字对话。');
+  if(!chats.length)throw Error('没找到聊天文字。试试直接复制粘贴。');
   function take(chat){
     const turns=chat.read();
     if(chat.review)return reviewBlocks(turns);
     fromTurns(turns);
   }
   if(chats.length===1)return take(chats[0]);
-  screen('想带走哪段对话？','只使用你选中的这一段。');
+  screen('选择一段聊天记录','文件里有多段聊天。只会用你选中的这一段。');
   const select=chooser('选择一段对话',chats.map((chat,i)=>[String(i),chat.title]));
   action('用这段对话',()=>take(chats[Number(select.value)]));
 }
@@ -94,7 +96,7 @@ function fromTurns(turns){
   const raw=pack(turns);
   if(bytes(raw)>64000){
     draft=turns.map(t=>(t.role==='user'?'用户：':'助手：')+t.text).join('\n');
-    clip=null;source();status.textContent='这段太长了。请在框内只留想提炼的片段。';return;
+    clip=null;source();status.textContent='文字太多了。留下你提要求的那几句和对方的回复，再试一次。';return;
   }
   prepare(raw);
 }
@@ -103,7 +105,7 @@ function reviewBlocks(turns){
   function step(){
     while(i<turns.length && turns[i].role==='user')accepted.push(turns[i++]);
     if(i===turns.length)return fromTurns(accepted);
-    screen('这段是助手说的吗？','文字导出有时混入工具提示。只保留对话原文。');
+    screen('这是 Agent 的回复吗？','如果是系统提示或运行记录，可以跳过。');
     code(turns[i].text);
     action('是，保留',()=>{accepted.push(turns[i++]);step();});
     action('跳过这段',()=>{i++;step();});
@@ -120,10 +122,10 @@ function labelParts(raw){
   const roles=[];
   function step(){
     if(roles.length===parts.length)return fromTurns(groupParagraphs(parts,roles));
-    screen('这段是谁说的？','原文没有标出说话人。相邻段落选同一个人，会保留原来的分段。');
+    screen('这段是谁说的？','这段聊天没有标明谁在说话。请按原来的顺序，逐段选一下。');
     code(parts[roles.length].text);
     action('我说的',()=>{roles.push('user');step();});
-    action('助手说的',()=>{roles.push('assistant');step();});
+    action('Agent 说的',()=>{roles.push('assistant');step();});
   }
   step();
 }
@@ -145,15 +147,15 @@ function prepare(raw){
   const labels={user:'我',assistant:'助手',tool:'工具',context:'背景'};
   const excerpt=session.prepared.sources.sources.map(s=>labels[s.role]+'：'+s.text).join('\n\n');
   function manual(){
-    screen('用哪个聊天工具？','请求会包含下面这段材料。点一下复制并打开聊天，由你粘贴发送。无需 API key。');
-    action('用 ChatGPT',()=>launch('https://chatgpt.com/'));
-    action('用 Claude',()=>launch('https://claude.ai/new'));
+    screen('让谁帮你整理？','点下面的按钮，网页会复制对话和整理要求。到新打开的聊天里粘贴并发送，再把完整回复复制回来。');
+    action('复制并打开 ChatGPT',()=>launch('https://chatgpt.com/'));
+    action('复制并打开 Claude',()=>launch('https://claude.ai/new'));
     code(excerpt).className='excerpt';
   }
   if(!connectedPage())return manual();
   return ask.prepareCard({prompt:request,excerpt,manual,back:source,accept:answer=>{
       importReply(answer);
-      if(!session.answer.claims.length)throw Error('这段对话没有可核对的偏好，请选一段你明确表达过取舍的对话。');
+      if(!session.answer.claims.length)throw Error('没找到你明确说过的要求。换一段你告诉对方该怎么改的聊天试试。');
     },
     clear:()=>{session.reset();draft=request=answerDraft='';clip=activation=null;},
     display:next=>{activation=next;result();}});
@@ -166,15 +168,15 @@ async function launch(url){
   catch{
     tab?.close();
     recordVisit('manual_copy');
-    screen('复制这段请求','浏览器没有允许自动复制。请复制选中的文字，再打开聊天。');
-    const field=textarea('提炼请求',request);field.readOnly=true;field.select();
+    screen('请手动复制下面的文字','浏览器没能自动复制。复制选中的内容，再打开新聊天粘贴并发送。');
+    const field=textarea('要发给聊天工具的内容',request);field.readOnly=true;field.select();
     action('复制好了，打开聊天',()=>{recordVisit('taken');window.open(url,'_blank','noopener,noreferrer');receive();});
     return;
   }
   recordVisit('taken');
   if(tab && !tab.closed){tab.location.replace(url);receive();return;}
   recordVisit('popup_blocked');
-  screen('请求已复制','浏览器拦住了新窗口。打开聊天粘贴发送，复制回复后回到本页。');
+  screen('内容已复制','浏览器拦住了新窗口。点下面的按钮打开聊天，粘贴并发送。收到回复后，完整复制回来。');
   link('打开聊天',url);action('我拿到回复了',receive);
 }
 function importReply(value){
@@ -187,8 +189,8 @@ function importReply(value){
   session.importAnswer(reply);recordVisit('valid');
 }
 function receive(){
-  screen('把聊天回复贴回来','整段复制即可，网页会自动核对出处并打开短卡。');
-  const field=textarea('在这里粘贴完整回复',answerDraft);
+  screen('把完整回复粘贴到这里','在刚打开的聊天里粘贴并发送。等对方答完，复制整条回复，回到这里粘贴。');
+  const field=textarea('请粘贴对方的回复，不用修改格式',answerDraft);
   let timer;
   async function check(){
     if(!field.isConnected || !field.value.trim())return;
@@ -200,7 +202,7 @@ function receive(){
       status.textContent=e.message;actions.replaceChildren();
       action('复制修正要求',async()=>{
         const instruction='网页核对结果时提示「'+e.message+'」。请按本对话最初的提炼请求修正，并重新给出完整 JSON。';
-        await copyText(instruction);recordVisit('repair');status.textContent='已复制。发回刚才的聊天，再用新回复替换框里的内容。';field.select();
+        await copyText(instruction);recordVisit('repair');status.textContent='已复制修改要求。在刚才的聊天里粘贴并发送，再把新回复粘贴到这里。';field.select();
       });
     }
   }
@@ -209,24 +211,24 @@ function receive(){
 function result(exportOnly=false){
   const prompt=session.portable?.text??BOUNDARY+session.body+'\n';
   const activate=activation && !exportOnly;
-  screen(session.answer?.name??'你的随身短卡',activate?
-    '启用后，这张卡会保存在本浏览器并替换旧卡。以后只在总结时交给 '+activation.name+'，不带原对话。共用电脑请勿保存。':
-    '读一遍，符合你的意思就复制给下一个助手。');
+  screen(session.answer?.name??'你的偏好说明',activate?
+    '这张偏好卡可以给新 Agent 用。保存后会替换本浏览器里的旧版。只有在总结时，'+activation.name+' 才会收到这份说明，原聊天记录不会发过去。共用电脑请勿保存。':
+    '这张卡写着你喜欢的回答方式。检查一下，再复制到新聊天的开头。');
   code(prompt);
   if(activate){
-    action('用这张卡问一圈',()=>activation.use(prompt));
+    action('保存偏好并去提问',()=>activation.use(prompt));
     action('复制或导出',()=>result(true));
   }else{
-    action('复制短卡',async()=>{
+    action('复制这段话',async()=>{
       await copyText(prompt);recordVisit('copied');
-      screen('短卡已复制','贴进新聊天就能用。如果想看它从哪句原话里学到了什么，也可以在这里核对。');
+      screen('偏好已复制','打开新聊天，把这段话粘贴到你的问题前面。你也可以查看每条偏好对应的原话。');
       action('导出或分享',options);action('核对这张卡',inspect);
     });
     action('导出或分享',options);
   }
   if(session.answer?.claims.length){
     const notes=byId('notes');
-    append('h2',notes,'卡里的判断来自这里');
+    append('h2',notes,'这些偏好是从哪句话看出来的？');
     const labels={user:'你',assistant:'助手',tool:'工具',context:'背景'};
     const sources=new Map(session.prepared.sources.sources.map(s=>[s.id,s]));
     for(const claim of session.answer.claims){
@@ -236,15 +238,15 @@ function result(exportOnly=false){
   }
 }
 function options(){
-  screen('想怎么用这张卡？','导出能让项目里的助手读到整张卡。投稿时，你自己挑一条愿意公开的规则。');
+  screen('想怎么用这张卡？','你可以把整份说明放进自己的项目，也可以挑一条愿意公开的建议投稿。');
   action('导出到项目',exportProject);
   action('贡献一条规则',()=>{
-    screen('贡献一条规则','在公开投稿表里写下规则、虚构例子和署名。收录后记入贡献榜。原文和卡不会自动填入。');
+    screen('贡献一条规则','GitHub 投稿对所有人可见。请用虚构的例子说明你的建议。网页不会自动填入原对话或偏好说明。收录后会在贡献榜署名。');
     link('打开 GitHub 投稿表','https://github.com/xu2333/RunAWay/issues/new?template=trajectory-pattern.yml');action('回到短卡',result);
   });
 }
 function exportProject(){
-  screen('接进哪个助手？','选你在项目里使用的那个。网页会自动准备对应的文件。');
+  screen('项目里用哪个 Agent？','选好后，下载适合它的文件。');
   const select=chooser('项目里的助手',adapters.map(a=>[a.id,a.label]));
   action('下载安装包',async()=>{
     const adapter=adapters.find(a=>a.id===select.value);
@@ -257,18 +259,18 @@ function exportProject(){
   });
 }
 function inspect(){
-  screen('短卡从哪里来',session.answer?'下面是每条判断的出处和适用条件。':'这是从文件带回的短卡。原对话没有随卡导出。');
+  screen('查看偏好的出处',session.answer?'逐条看看你当时说了什么，以及这条要求适用于哪些情况。':'这是从文件带回的短卡。原对话没有随卡导出。');
   for(const c of session.answer?.claims??[]){
     append('h2',content,c.statement);append('p',content,[c.scope,...c.conditions,...c.exceptions].join(' · '));
     for(const e of c.evidence){const src=session.prepared.sources.sources.find(s=>s.id===e.source_id);code(src.role+' · '+e.quote+'\n\n'+src.text);}
   }
   for(const u of session.answer?.unknowns??[])append('p',content,u);
   if(session.answer)action('编辑短卡',()=>{
-    screen('调整短卡','改成你愿意带走的样子。');const field=textarea('短卡正文',session.body);
+    screen('调整短卡','删掉只适用于上次任务的要求，留下以后还想用的部分。');const field=textarea('短卡正文',session.body);
     action('保存',async()=>{const old=session.body;session.body=field.value;try{await session.bundle();}catch(e){session.body=old;throw e;}result();});
   });
   action('保存到本机',()=>{
-    screen('要留下什么？','短卡可以给下一个助手。私有档案还包含本次原文和引文，适合自己留存。');
+    screen('要留下什么？','只想在新聊天里用这些偏好，选「只存短卡」。私有档案还包含原聊天记录，请勿转发。');
     action('只存短卡',async()=>{const {portable}=await session.bundle();await saveFile('portable.json',JSON.stringify(portable,null,2),'application/json');status.textContent='已请求保存短卡。';});
     if(session.answer)action('保存私有档案',async()=>{await session.bundle();await saveFile('runaway.private.json',JSON.stringify(session.archive(),null,2),'application/json');status.textContent='已请求保存私有档案。';});
   });
@@ -287,11 +289,11 @@ function route(){
     append('strong',button,title);
     append('small',button,description);
   }
-  entry('让新 Agent 了解我的偏好','贴一段旧对话，提炼出一张偏好卡。下次换个助手，也不用从头交代。',()=>{
+  entry('让新 Agent 了解我的偏好','把你在聊天里反复提过的要求整理成一段话。下次换个 Agent，直接粘贴就能用。',()=>{
     if(location.origin==='https://zichengxu.com')location.href='./ask.html#card';
     else location.hash='card';
   });
-  entry('让三个 Agent 一起回答','问一次，ChatGPT、Claude 和 Gemini 各自回答、互相讨论，最后用三句话总结。',()=>{location.href='./ask.html';});
+  entry('让多个 Agent 一起回答','让 ChatGPT、Claude 和 Gemini 讨论同一个问题，最后用三句话给你建议。',()=>{location.href='./ask.html';});
   if(savedCard()){
     const notes=byId('notes');
     const clear=append('a',notes,'删除本浏览器保存的短卡');clear.href='#forget';
