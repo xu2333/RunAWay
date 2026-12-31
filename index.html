@@ -20,7 +20,7 @@ h2{font-size:15px;color:#196486;margin:clamp(50px,8vh,90px) 0 15px;font-weight:6
 ul{padding:0;margin:0;list-style:none;font-size:clamp(15px,1.55vw,18px);color:#424a5e;line-height:1.8}
 ul{width:51%;max-width:29em;text-wrap:balance}li+li{margin-top:16px}li{position:relative;padding-left:30px;line-height:1.66}li:before{position:absolute;left:0;top:0.19em;color:#196486;font:14px/1.7 ui-monospace,monospace;content:"01"}li+li:before{content:"02"}
 img{position:absolute;width:49%;top:50%;transform:translateY(-50%);right:-2%;z-index:-1}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4%;padding-bottom:6vh}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:4%;padding-bottom:6vh}
 a{border-top:1px solid #bac2d1;display:flex;align-items:center;gap:18px;padding:21px 0;color:inherit;text-decoration:none;font-size:19px;font-weight:500}
 a span{font:14px/1.4 -apple-system,sans-serif;color:#555e72}
 a:after{margin-left:auto;content:'↗';font:23px/1 sans-serif;color:#196486}
@@ -47,32 +47,12 @@ section{padding:90px 0 86px}
 a b{font-weight:inherit}
 .language[hidden]{display:none}
 html:lang(en) p{text-wrap:balance}
-.work{position:relative;width:fit-content;max-width:100%;margin:0 0 6px;color:#58667a}
-.work summary{font-size:14px;display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;list-style:none}
-.work summary::-webkit-details-marker{display:none}
-.work summary:after{content:'';width:6px;height:6px;transform:translateY(2px) rotate(45deg);border-left:1.3px solid currentColor;border-top:1.3px solid currentColor}
-.work[open] summary:after{transform:translateY(-2px) rotate(225deg)}
-.work summary:hover,.work[open] summary{color:#196486}
-.projects{position:absolute;bottom:100%;left:0;z-index:2;width:min(364px,86vw);background:#fffefa;border:1px solid #dce0e4;border-radius:14px;padding:3px 17px;box-shadow:0 10px 38px #26334815,0 2px 5px #26334805;max-height:var(--space,calc(100svh - 80px));overflow:auto}
-.work.below .projects{bottom:auto;top:100%}
-.projects a{display:block;font-size:15px;padding:12px 0;color:#222b39;border:none}
-.projects a+a{border-top:1px solid #e5e7eb}
-.projects a:after{content:none}
-.projects strong{font-size:15px;font-weight:600;line-height:1.5}
-.projects strong:after{content:'↗';font:15px/1 sans-serif;margin-left:7px;color:#196486}
-.projects a:hover strong,.projects a:focus-visible strong{color:#196486}
-.projects span{display:block;color:#515d71;margin-top:4px;font:400 14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-wrap:balance}
 @media(min-width:851px){section p{max-width:51%}}
 @media(min-width:851px) and (max-width:980px){nav a{font-size:16px;gap:8px}nav a span{font-size:13px}}
 @media(max-width:850px){
  .language{top:10px;font-size:14px}
  section{padding:16px 0 70px}
- .work{margin-bottom:4px}
- .work summary{font-size:13px}
- .projects{width:min(364px,87vw);padding:2px 15px}
- .projects a{padding:11px 0}
 }
-@media(max-width:380px){.projects{width:90vw}}
 </style>
 <main>
 <button class="language" type="button" lang="en" hidden>
@@ -90,18 +70,9 @@ html:lang(en) p{text-wrap:balance}
 </ul>
 <div class="trial"><a href="/runaway/"><b data-en="Try RunAWay">试用 RunAWay</b> <span class="arrow" aria-hidden="true">↗</span><small data-en="Experimental">实验版</small></a></div>
 </section>
-<details class="work">
-<summary data-en="Projects I’ve worked on">参与过的项目</summary>
-<div class="projects">
-<a href="https://antigravity.google/blog/google-antigravity-built-an-os/"><strong data-en="Teamwork · Google I/O 2026">Teamwork · Google I/O 2026</strong><span data-en="Built the multi-agent framework">开发多 Agent 协作框架</span></a>
-<a href="https://deepmind.google/blog/gemini-achieves-gold-medal-level-at-the-international-collegiate-programming-contest-world-finals/"><strong data-en="ICPC 2025 · Gemini at gold medal level">ICPC 2025 · Gemini 达到金牌水平</strong><span data-en="Key contributor to solution verification">编程解法验证 · 核心贡献者</span></a>
-<a href="https://deepmind.google/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/"><strong data-en="IMO 2025 · Gemini at gold medal level">IMO 2025 · Gemini 达到金牌水平</strong><span data-en="Key contributor to mathematical reasoning research">数学推理研究 · 核心贡献者</span></a>
-</div>
-</details>
 <nav aria-label="站外与站内链接">
 <a href="https://zichengxu.com/shallow-dive/"><span data-en="Writing">写作</span><b data-en="Shallow Dive">浅入浅出</b></a>
 <a href="https://github.com/xu2333"><span data-en="Code">代码</span>GitHub</a>
-<a href="https://scholar.google.com/citations?user=CkZ86tAAAAAJ"><span data-en="Research">研究</span>Google Scholar</a>
 </nav>
 </main>
 <script>
@@ -127,53 +98,5 @@ language.addEventListener('click', () => {
   try { localStorage.setItem(storageKey, en ? 'en' : 'zh'); } catch {}
 });
 language.hidden = false;
-
-const work = document.querySelector('.work');
-const trigger = work.querySelector('summary');
-function placeList() {
-  if (!work.open) return;
-  const {top,bottom} = trigger.getBoundingClientRect();
-  const below = window.innerHeight - bottom;
-  work.classList.toggle('below', below > top);
-  work.style.setProperty('--space', Math.max(top,below) - 10 + 'px');
-}
-work.addEventListener('toggle', placeList);
-window.addEventListener('resize', placeList);
-let hoverOnly = false;
-let closeTimer;
-function closeWork() {
-  clearTimeout(closeTimer);
-  work.open = false;
-  hoverOnly = false;
-}
-work.addEventListener('pointerenter', event => {
-  clearTimeout(closeTimer);
-  if (event.pointerType === 'mouse' && !work.open) {
-    hoverOnly = true;
-    work.open = true;
-  }
-});
-work.addEventListener('pointerleave', event => {
-  if (event.pointerType === 'mouse' && hoverOnly && !work.querySelector('a:focus')) {
-    closeTimer = setTimeout(closeWork, 130);
-  }
-});
-trigger.addEventListener('click', event => {
-  if (hoverOnly && event.detail > 0) event.preventDefault();
-  hoverOnly = false;
-  clearTimeout(closeTimer);
-});
-document.addEventListener('pointerdown', event => {
-  if (!work.contains(event.target)) closeWork();
-});
-document.addEventListener('focusin', event => {
-  if (!work.contains(event.target)) closeWork();
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && work.open) {
-    if (work.contains(document.activeElement)) trigger.focus();
-    closeWork();
-  }
-});
 </script>
 </html>
