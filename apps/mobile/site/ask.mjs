@@ -1,3 +1,4 @@
+import {visibleBody} from './preferences.mjs';
 // The website receives a short-lived local session capability, never provider credentials.
 
 import {modelPicker,modelPayload} from './models.mjs';
@@ -448,7 +449,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     const card=savedCard();
     if(card){
       append('p',content,'这份说明只会交给 '+names[card.secretary]);
-      append('pre',content,card.text);
+      append('pre',content,visibleBody(card.text));
       action('删除短卡',()=>{forgetCard();compose(seq,states,secretary);});
       const replace=append('a',notes,'换一张卡');replace.href='#card';replace.className='manage';
     }else action('从聊天记录整理偏好',()=>{location.hash='card';});

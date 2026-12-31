@@ -48,7 +48,9 @@ test('first visit to export and contribution stays within two visible controls, 
   await page.getByRole('button',{name:'复制修正要求'}).waitFor();
   await check(page,'把完整回复粘贴到这里');
   await page.getByRole('textbox').fill('给你整理好了。\n```json\n'+JSON.stringify(fixture.answer)+'\n```\n请核对。');
-  await check(page,fixture.answer.name);
+  await check(page,'你的偏好');
+  assert.equal(await page.locator('#content pre').innerText(),fixture.answer.claims.map(c=>c.statement).join('\n'));
+  assert.doesNotMatch(await page.locator('main').innerText(),/Tentative preferences|材料未说明/);
   await page.getByRole('button',{name:'复制这段话'}).click();
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/纸鹤/);
   await page.getByRole('button',{name:'导出或分享'}).click();
