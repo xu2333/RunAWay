@@ -104,13 +104,13 @@ with server.serve(client_paths=paths) as http:
     await page.goto(site);await shot('home');
     await page.locator('a[href="/runaway/"]').click();
   }else await page.goto(site+'/runaway/');
-  await button('让三个 Agent 一起回答').waitFor();
+  await button('让多个 Agent 一起回答').waitFor();
   await shot('start');
   await page.setViewportSize({width:390,height:844});
   await shot('start-mobile');
   await page.setViewportSize({width:1120,height:830});
   if(preview){
-    await button('让三个 Agent 一起回答').click();
+    await button('让多个 Agent 一起回答').click();
     const link=page.getByRole('link',{name:'下载 Mac 助手'});
     await link.waitFor();await shot('install');
     const downloaded=page.waitForEvent('download');
@@ -128,9 +128,9 @@ with server.serve(client_paths=paths) as http:
   assert.equal(await localTab.locator('option').count(),count);
   await localTab.getByRole('button',{name:/允许连接/}).click();
   if(count===1){
-    await button('从旧对话提炼偏好').waitFor();
-    assert.equal(await button('问一圈').count(),0);
-    await button('从旧对话提炼偏好').click();
+    await button('从聊天记录整理偏好').waitFor();
+    assert.equal(await button('发送问题').count(),0);
+    await button('从聊天记录整理偏好').click();
     await page.getByRole('textbox').waitFor();
     await assert.rejects(readFile(join(tmp,'calls')),e=>e.code==='ENOENT');
     return;
@@ -157,7 +157,7 @@ with server.serve(client_paths=paths) as http:
   await page.getByRole('textbox').fill('这周的亲子读书会，周六还是周日办更合适？');
   await page.setViewportSize({width:390,height:844});await shot('selected-mobile');
   await page.setViewportSize({width:1120,height:830});await shot('selected');
-  await button('问一圈').click();
+  await button('发送问题').click();
   await button('只重新总结').waitFor();await page.reload();
   await button('只重新总结').waitFor();await shot('retry');
   const first=count*2+1;
@@ -165,7 +165,7 @@ with server.serve(client_paths=paths) as http:
   assert.equal((await post('summarize',{seq:2,question:'changed'})).status(),400);
   assert.ok(!(await (await post('status',{})).text()).includes('PRIVATE_TEST_CARD'));
   await button('只重新总结').click();
-  await page.getByRole('heading',{name:'秘书结论'}).waitFor();await shot('result');
+  await page.getByRole('heading',{name:'讨论结果'}).waitFor();await shot('result');
   assert.equal((await post('summarize',{seq:2})).status(),400);
   assert.equal((await post('summarize',{seq:3})).status(),400);
   const log=await calls();

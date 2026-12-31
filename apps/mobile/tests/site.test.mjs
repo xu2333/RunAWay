@@ -32,27 +32,29 @@ test('first visit to export and contribution stays within two visible controls, 
   const {page,ctx}=await visit(t);
   const external=[];
   await ctx.route('https://chatgpt.com/**',route=>{external.push(route.request().url());return route.fulfill({body:'Fixture chat'});});
-  await check(page,'贴一段你和助手的对话');
+  await check(page,'粘贴一段聊天记录');
+  assert.match(await page.locator('#hint').innerText(),/先给结论/);
+  assert.match(await page.locator('#notes').innerText(),/不会发送聊天记录/);
   await page.getByRole('textbox').fill(fixture.dialogue);
   await page.getByRole('button',{name:'用这段对话'}).click();
-  await check(page,'用哪个聊天工具？');
+  await check(page,'让谁帮你整理？');
   const opening=page.waitForEvent('popup');
-  await page.getByRole('button',{name:'用 ChatGPT'}).click();
+  await page.getByRole('button',{name:'复制并打开 ChatGPT'}).click();
   const popup=await opening;await popup.waitForURL('https://chatgpt.com/');await popup.close();
-  await check(page,'把聊天回复贴回来');
+  await check(page,'把完整回复粘贴到这里');
   assert.deepEqual(external,['https://chatgpt.com/']);
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/纸鹤/);
   await page.getByRole('textbox').fill('{}');
   await page.getByRole('button',{name:'复制修正要求'}).waitFor();
-  await check(page,'把聊天回复贴回来');
+  await check(page,'把完整回复粘贴到这里');
   await page.getByRole('textbox').fill('给你整理好了。\n```json\n'+JSON.stringify(fixture.answer)+'\n```\n请核对。');
   await check(page,fixture.answer.name);
-  await page.getByRole('button',{name:'复制短卡'}).click();
+  await page.getByRole('button',{name:'复制这段话'}).click();
   assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/纸鹤/);
   await page.getByRole('button',{name:'导出或分享'}).click();
   await check(page,'想怎么用这张卡？');
   await page.getByRole('button',{name:'导出到项目'}).click();
-  await check(page,'接进哪个助手？');
+  await check(page,'项目里用哪个 Agent？');
   await page.getByRole('combobox').selectOption('codex');
   const download=page.waitForEvent('download');await page.getByRole('button',{name:'下载安装包'}).click();
   assert.equal((await download).suggestedFilename(),'runaway-codex.zip');
@@ -68,10 +70,10 @@ test('plain pasted turns preserve role choices and paragraph boundaries; popup d
   await page.evaluate(()=>{window.open=()=>null;});
   await page.getByRole('textbox').fill('晨班开什么灯？\n\n青灯。\n\n夜班是白灯。');
   await page.getByRole('button',{name:'用这段对话'}).click();
-  for(const role of ['我说的','助手说的','助手说的']){
+  for(const role of ['我说的','Agent 说的','Agent 说的']){
     await check(page,'这段是谁说的？');await page.getByRole('button',{name:role}).click();
   }
-  await page.getByRole('button',{name:'用 Claude'}).click();
-  await check(page,'请求已复制');assert.equal(await page.getByRole('link').getAttribute('href'),'https://claude.ai/new');
+  await page.getByRole('button',{name:'复制并打开 Claude'}).click();
+  await check(page,'内容已复制');assert.equal(await page.getByRole('link').getAttribute('href'),'https://claude.ai/new');
   assert.ok((await page.evaluate(()=>navigator.clipboard.readText())).includes('青灯。\\n\\n夜班是白灯。'));
 });

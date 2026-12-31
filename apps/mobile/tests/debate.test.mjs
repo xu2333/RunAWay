@@ -85,8 +85,11 @@ else:print(json.dumps(dict(status='success',response=text)))
   });
   const page=await ctx.newPage();await page.goto(site);
   assert.ok((await page.content()).includes("connect-src 'none'"));
-  await page.getByRole('button',{name:'让三个 Agent 一起回答'}).click();
+  await page.getByRole('button',{name:'让多个 Agent 一起回答'}).click();
   const question='测试讨论：保留周六还是周日？';
+  await page.getByRole('button',{name:'看读书会示例'}).waitFor();
+  assert.equal(await page.locator('pre').count(),0);
+  await page.getByRole('button',{name:'连接这台电脑'}).click();
   await page.getByRole('heading',{name:'连接你自己的订阅'}).waitFor();
   await page.setViewportSize({width:375,height:770});
   const download=page.waitForEvent('download');
@@ -108,6 +111,16 @@ else:print(json.dumps(dict(status='success',response=text)))
   assert.equal((await post('/v2/ask',site,'0'.repeat(64),{question,seq:1})).status(),403);
   // macOS import requires native consent. Exercise Chrome's download, exact OS
   // handoff URL and readiness check against the real running connector separately.
+  const phone=await ctx.newPage();
+  await phone.addInitScript(()=>Object.defineProperty(navigator,'userAgent',{value:'Android'}));
+  await phone.goto(site+'/ask.html');
+  await phone.getByRole('button',{name:'看读书会示例'}).click();
+  await phone.getByText(/不会发送问题/).waitFor();
+  assert.equal(await phone.locator('#actions > *').count(),1);
+  await phone.getByRole('button',{name:'返回'}).click();
+  assert.equal(await phone.locator('#actions > *').count(),1);
+  await phone.close();
+
   const mac=await ctx.newPage();
   await mac.addInitScript(()=>{
     document.addEventListener('click',event=>{
@@ -124,13 +137,13 @@ else:print(json.dumps(dict(status='success',response=text)))
   });
   await mac.setViewportSize({width:375,height:780});
   const macFile=mac.waitForEvent('download');
-  await mac.getByRole('button',{name:'找不到 RunAWay？'}).waitFor();
+  await mac.getByRole('button',{name:'连接这台 Mac'}).waitFor();
   assert.equal(await mac.locator('#actions > *').count(),2);
-  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git|做卡|两家起|下载/);
-  await mac.getByRole('button',{name:'找不到 RunAWay？'}).click();
-  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git/);
-  await mac.getByRole('button',{name:'先看一个例子'}).click();
+  assert.match(await mac.locator('main').innerText(),/暂未开放下载/);
+  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git|做卡|两家起|⌘/);
+  await mac.getByRole('button',{name:'看读书会示例'}).click();
   await mac.getByText(/不会发送问题/).waitFor();
+  await mac.getByText(/第一位改选周日/).waitFor();
   await mac.getByRole('button',{name:'高级设置'}).click();
   await mac.getByRole('link',{name:'下载 Mac 快捷指令'}).click();
   const shortcut=await macFile;
@@ -166,13 +179,13 @@ else:print(json.dumps(dict(status='success',response=text)))
   await rm(path.join(tmp,'api'));
   await assert.rejects(readFile(path.join(tmp,'calls')),e=>e.code==='ENOENT');
   await page.getByRole('textbox').fill(question);
-  await page.getByRole('button',{name:'问一圈'}).click();
-  await page.getByRole('heading',{name:'秘书结论'}).waitFor({timeout:18000});
+  await page.getByRole('button',{name:'发送问题'}).click();
+  await page.getByRole('heading',{name:'讨论结果'}).waitFor({timeout:18000});
   assert.equal(page.url(),site+'/ask.html');
   assert.equal((await post('/v2/ask',site,token,{question,seq:1})).status(),400);
-  await page.reload();await page.getByRole('heading',{name:'秘书结论'}).waitFor();
+  await page.reload();await page.getByRole('heading',{name:'讨论结果'}).waitFor();
   assert.deepEqual(await page.locator('.conclusion').allTextContents(),['选择周六。','理由成立。','有变化再改。']);
-  assert.deepEqual(await page.locator('summary').allTextContents(),['独立回答','回应分歧']);
+  assert.deepEqual(await page.locator('summary').allTextContents(),['各自的回答','看过其他回答后']);
   await page.getByRole('button',{name:'再问一个问题'}).click();
   await page.getByText('管理连接').click();
   await page.getByRole('button',{name:'断开本机'}).click();
@@ -180,6 +193,7 @@ else:print(json.dumps(dict(status='success',response=text)))
   assert.equal(await page.locator('pre').textContent(),launch);
   await page.evaluate(()=>{localStorage.setItem('runaway.connector.download','invalid value');});
   await page.reload();
+  await page.getByRole('button',{name:'连接这台电脑'}).click();
   await page.getByRole('button',{name:'助手已启动，直接连接'}).waitFor();
   await page.evaluate(()=>{window.denyCopy=true;});
   const denied=page.waitForEvent('download');
@@ -211,7 +225,7 @@ else:print(json.dumps(dict(status='success',response=text)))
     await mac.getByRole('button',{name:'手动启动助手'}).waitFor();
   }
   await mac.goto(site+'/ask.html?mac=1');
-  await mac.getByRole('heading',{name:'连接 Mac 助手'}).waitFor();
+  await mac.getByRole('heading',{name:'连接这台 Mac'}).waitFor();
   assert.equal(await mac.locator('pre').count(),0);
   assert.equal(await mac.locator('#actions > *').count(),2);
   assert.equal(await mac.evaluate(()=>sessionStorage.getItem('runaway.desktop.pair.v2')),null);
