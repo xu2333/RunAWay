@@ -3,6 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+if (location.hash === '#ask' || location.hash === '#accounts' || location.hash === '#card') {
+  location.replace('/runaway/ask.html' + location.hash);
+}
+</script>
 <title>Zicheng Xu</title>
 <style>
 *{box-sizing:border-box}
@@ -23,6 +28,15 @@ a:hover,a:focus-visible{color:#196486;border-color:currentColor}
 @media(min-width:851px) and (max-width:980px){a{gap:10px}}
 @media(max-width:850px){main{width:87%;padding-top:51px}section{padding:16px 0 62px}img{position:static;width:100%;height:clamp(165px,29svh,305px);object-fit:contain;margin:32px 0 6px;transform:none}h1{font-size:clamp(44px,13vw,80px);margin-bottom:12px}p{font-size:17px}h2{margin:25px 0 10px}ul{font-size:15px;width:100%;max-width:100%}li+li{margin-top:12px}li:before{font-size:12px}nav{display:block;padding-bottom:20px}a{font-size:17px;padding:15px 0}a span{font-size:13px}}
 @media(max-width:380px){main{width:90%}ul{font-size:clamp(14px,4vw,15px);text-wrap:balance}li{padding-left:24px}}
+
+.trial{position:relative;height:0;flex:none}
+.trial a{position:absolute;top:10px;left:30px;min-height:44px;padding:0;border:0;gap:6px;font-size:15px;font-weight:500;color:#196486}
+.trial a:after{content:none}
+.trial a:hover,.trial a:focus-visible{text-decoration:underline;text-underline-offset:4px}
+.trial .arrow{color:inherit;font:17px/1 sans-serif}
+.trial small{margin-left:4px;font:13px/1.4 -apple-system,sans-serif;color:#626d7e}
+@media(max-width:850px){.trial a{top:4px;font-size:14px}}
+@media(max-width:380px){.trial a{left:24px}}
 </style>
 <main>
 <section>
@@ -34,6 +48,7 @@ a:hover,a:focus-visible{color:#196486;border-color:currentColor}
 <li>换个 Agent，我的偏好能被准确传递过去吗？</li>
 <li>三个不同的 Agent 一起讨论，答案会更好吗？</li>
 </ul>
+<div class="trial"><a href="/runaway/">试用 RunAWay <span class="arrow" aria-hidden="true">↗</span><small>实验版</small></a></div>
 </section>
 <nav aria-label="站外与站内链接">
 <a href="https://zichengxu.com/shallow-dive/"><span>写作</span>浅入浅出</a>

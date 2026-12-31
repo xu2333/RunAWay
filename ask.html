@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>RunAWay 实验版</title>
+<script>
+const mode = ['?mac=1', '?manual=1'].includes(location.search) ? location.search : '';
+const view = ['#card', '#ask', '#accounts'].includes(location.hash) ? location.hash : '';
+location.replace('/runaway/ask.html' + mode + view);
+</script>
+<a href="/runaway/">打开 RunAWay 实验版</a>
+</html>
