@@ -103,7 +103,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
       selectHelper();pair('desktop');
     });
-    append('p',notes,'适用于 Apple 芯片 Mac · 一家可做卡，两家起可讨论'+(macBundle.startsWith('LOCAL-')?' · 仅本机预览':''));
+    append('p',notes,'适用于 Apple 芯片 Mac'+(macBundle.startsWith('LOCAL-')?' · 仅本机预览':''));
   }
   async function architecture(){
     try{return (await navigator.userAgentData?.getHighEntropyValues(['architecture']))?.architecture;}
@@ -124,28 +124,47 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     let paired=false;
     try{paired=localStorage.getItem(macKey)==='1';}catch{}
     if(paired)return launchMac(true);
-    installMac();
+    if(location.search==='?manual=1')return legacyOptions();
+    firstMac();
   }
-  function installMac(){
-    const g=show('连接你自己的订阅','已有 Mac 助手可以直接连接。还没装？也可以用快捷指令启动。');
-    const list=append('ol',content);list.className='launchSteps';
-    append('li',list,'下载后，打开 Chrome 下载列表中的 RunAWay.shortcut。');
-    append('li',list,'查看内容，保留名称 RunAWay，点「添加快捷指令」，再回到本页。');
-    action('连接已安装的 Mac 助手',()=>{
+  function firstMac(){
+    show('先打开 RunAWay 助手','它让网页用你自己的账号提问，密码不用交给 RunAWay。');
+    append('p',content,'在 Mac 上按 ⌘ + 空格，输入 RunAWay，按回车。看到「助手已就绪」后，回到这里连接。');
+    action('已打开，连接助手',()=>{
       history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
       selectHelper();pair('desktop');
     });
+    action('找不到 RunAWay？',installMac);
+  }
+  function installMac(){
+    show('还没装 RunAWay？','Mac 助手暂时还不能直接下载。'+(cardFlow?'你可以用平时的聊天窗口整理偏好。':'你可以先看一个例子，了解几个助手怎样一起回答问题。'));
+    if(cardFlow)action('用聊天窗口整理偏好',manualCard);
+    else action('先看一个例子',example);
+    action('高级设置',advancedMac);
+  }
+  function example(){
+    show('读书会定在哪天？','示例 · 不会发送问题或使用你的订阅');
+    append('p',content,'假设你问「周六有 20 人能来，周日有 16 人能来，但周六只有 12 个座位。怎么选？」');
+    append('h3',content,'两个助手分别考虑');
+    append('p',content,'一个看报名人数，建议周六。另一个看座位，提醒大家周六有 8 人坐不下。');
+    append('h3',content,'讨论后的建议');
+    append('p',content,'如果周日能坐下 16 人，就选周日。虽然少了 4 人报名，但实际能多来 4 人。如果周六能换到 20 人的场地，就改选周六。');
+    action('返回连接',firstMac);
+    action('高级设置',advancedMac);
+  }
+  function advancedMac(){
+    const g=show('用 Mac 的「快捷指令」启动助手','这是另一种连接方式，不需要安装 RunAWay 应用。');
+    append('p',content,'这种方式适合已经装好 Python、Git 和官方命令行工具的用户，需要允许快捷指令运行脚本。它不会帮你安装这些工具。');
     const link=append('a',actions,'下载 Mac 快捷指令');
     link.href='./RunAWay.shortcut';link.download='RunAWay.shortcut';
     link.onclick=()=>setTimeout(()=>{if(g===generation)launchMac(false);},0);
-    append('p',notes,'快捷指令需要 Python 3.9+、Git 和脚本权限。只使用已安装的官方命令行客户端，不会代装。一家可做卡，两家起可讨论。');
-    const other=append('a',notes,'其他连接方式');other.href='#manual';other.className='manage';
-    other.onclick=e=>{e.preventDefault();legacyOptions();};
+    action('其他连接方式',legacyOptions);
   }
   function launchMac(returning){
-    const g=show(returning?'启动本机助手':'添加后，启动助手',returning?
+    const g=show(returning?'启动本机助手':'把助手加到「快捷指令」',returning?
       '已在运行可以直接连接。首次启动后可在 Mac 菜单栏停止。':
-      '打开刚下载的 RunAWay.shortcut，点「添加快捷指令」。回到这里启动，按提示允许 Chrome 打开「快捷指令」。');
+      '点 Chrome 右上角的下载箭头，打开刚下载的 RunAWay。');
+    if(!returning)append('p',content,'在弹出的窗口里查看内容，点「添加快捷指令」。然后回到这里，点「启动 RunAWay」。');
     const link=append('a',actions,'启动 RunAWay');
     link.href='shortcuts://run-shortcut?name=RunAWay';
     link.onclick=()=>setTimeout(()=>{if(g===generation)waitMac();},0);
@@ -327,7 +346,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
           return;
         }
         if(!key){
-          status.textContent='可用的账号已登录。断开后可重新选择秘书，不会退出三家账号。';
+          status.textContent='已连接 '+installed.map(k=>names[k]).join('、')+'。断开后可以重新选择谁来总结，不会退出你的账号。';
           action('去提问',()=>{history.replaceState(null,'','#ask');compose(seq,states,secretary);});
           action('断开本机',async()=>{await request('disconnect');sessionStorage.removeItem(id);history.replaceState(null,'','#ask');setup();});
           return;
@@ -372,11 +391,11 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     }
     if(valid(sessionStorage.getItem(id)))return open();
     if(desktop){
-      show('连接这台电脑做短卡','请先打开 RunAWay 助手。连接后仍可核对对话，再由秘书提炼一次。');
+      show('先打开 RunAWay 助手','在 Mac 上按 ⌘ + 空格，输入 RunAWay，按回车。连接后你可以先检查对话，再发送给选好的助手。');
       action('连接这台电脑',()=>pair('desktop'));
       action('手动做卡',manualCard);return;
     }
-    show('从这段对话做短卡','连接本机后，用你选的秘书提炼一次。发送前可以核对内容。');
+    show('从对话里找出你的偏好','连接自己的账号，让你选的助手来整理。你也可以自己复制到聊天窗口。');
     append('pre',content,flow.excerpt).className='excerpt';
     action('连接订阅自动提炼',setup);
     action('手动做卡',manualCard);
@@ -425,12 +444,14 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   function compose(seq,states,secretary){
     const participants=Object.keys(names).filter(k=>states[k]==='ready');
     if(participants.length<2){
-      show('可以用 '+names[secretary]+' 做短卡','讨论需要至少两家。没有找到其他可用客户端，已跳过，不会自动安装。');
+      const others=Object.keys(names).filter(k=>k!==secretary).map(k=>names[k]).join(' 或 ');
+      show('目前只连上了 '+names[secretary],'要让多个助手一起回答，还需要连接 '+others+'。');
+      append('p',content,'你现在就可以让 '+names[secretary]+' 从旧对话中整理出你的偏好，带到下一次聊天。');
       action('从旧对话提炼偏好',()=>{location.hash='card';});
       action('管理连接',()=>{location.hash='accounts';});
       return;
     }
-    const count=participants.length,group=count===2?'两家':'三家';
+    const count=participants.length,group=participants.map(k=>names[k]).join('、');
     const g=show('问一圈',group+'各自回答，再互读并回应。最后由 '+names[secretary]+' 用三句话总结。');
     providers(states,true);
     if(!catalog)append('p',content,'当前助手使用默认模型。更新助手后可以选择模型和推理强度，也能单独重试总结。');
@@ -443,7 +464,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     }
     const field=textarea('输入你的问题',draft);field.oninput=()=>{draft=field.value;};
     field.focus({preventScroll:true});
-    append('p',notes,'每题最多 '+(count*2+1)+' 次订阅调用。'+group+'都会收到问题和全部初答，秘书还会收到全部回应。用量以各家设置为准。');
+    append('p',notes,'每个助手都会看到问题和其他助手的回答。'+names[secretary]+' 还会看到后续讨论。每次提问最多使用 '+(count*2+1)+' 次订阅额度。');
     const settings=append('a',notes,'管理连接');settings.href='#accounts';settings.className='manage';
     async function submit(useCard){
       const question=field.value.trim();

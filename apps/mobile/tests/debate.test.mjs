@@ -124,6 +124,14 @@ else:print(json.dumps(dict(status='success',response=text)))
   });
   await mac.setViewportSize({width:375,height:780});
   const macFile=mac.waitForEvent('download');
+  await mac.getByRole('button',{name:'找不到 RunAWay？'}).waitFor();
+  assert.equal(await mac.locator('#actions > *').count(),2);
+  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git|做卡|两家起|下载/);
+  await mac.getByRole('button',{name:'找不到 RunAWay？'}).click();
+  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git/);
+  await mac.getByRole('button',{name:'先看一个例子'}).click();
+  await mac.getByText(/不会发送问题/).waitFor();
+  await mac.getByRole('button',{name:'高级设置'}).click();
   await mac.getByRole('link',{name:'下载 Mac 快捷指令'}).click();
   const shortcut=await macFile;
   assert.equal(shortcut.suggestedFilename(),'RunAWay.shortcut');

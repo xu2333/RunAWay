@@ -291,7 +291,7 @@ function route(){
     if(location.origin==='https://zichengxu.com')location.href='./ask.html#card';
     else location.hash='card';
   });
-  entry('让三个 Agent 一起回答','ChatGPT、Claude 和 Gemini 各自回答，再用三句话总结。只装了两家也能一起讨论。',()=>{location.href='./ask.html';});
+  entry('让三个 Agent 一起回答','问一次，ChatGPT、Claude 和 Gemini 各自回答、互相讨论，最后用三句话总结。',()=>{location.href='./ask.html';});
   if(savedCard()){
     const notes=byId('notes');
     const clear=append('a',notes,'删除本浏览器保存的短卡');clear.href='#forget';
