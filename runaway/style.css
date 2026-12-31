@@ -25,3 +25,24 @@ details p,.conclusion{white-space:pre-wrap;overflow-wrap:anywhere}
 
 header{display:flex;align-items:center;gap:12px}
 header small{font:500 13px/1.4 -apple-system,sans-serif;letter-spacing:0;color:#446754;background:#e6ecdf;border-radius:6px;padding:3px 8px}
+#actions>.entry,#actions>.entry:first-child{position:relative;text-align:left;padding:1.25rem 3rem 1.25rem 1.25rem;background:#fffef9;color:#223e35;border-color:#cdd9cd;border-radius:1rem}
+#actions>.entry:hover{background:#edf3e6;border-color:#75947c}
+#actions>.entry:after{content:'→';position:absolute;right:1.2rem;top:1.05rem;font-size:1.35rem;color:#497759}
+.entry strong{font-size:1.17rem}
+.entry small,.installSteps small{display:block;font-size:.94rem;font-weight:400;line-height:1.6;color:#495e55;margin-top:.3rem}
+#actions:has(.entry){margin-top:1.6rem;gap:1rem}
+.installSteps{list-style:none;counter-reset:steps;padding:0;margin:1.55rem 0}
+.installSteps li{position:relative;counter-increment:steps;padding-left:2.75rem;margin:1rem 0}
+.installSteps li:before{content:counter(steps);position:absolute;left:0;top:0;background:#e1ebd7;border-radius:50%;width:1.9rem;line-height:1.9rem;text-align:center;font-weight:600}
+.installSteps small{margin-top:.1rem}
+.modelPicker{display:flex;justify-content:space-between;align-items:center;gap:.25rem;width:100%;padding:.4rem .55rem;border-radius:.52rem;font-size:.86rem;border-color:#cbd7cb;background:white;text-align:left;margin-top:.35rem;overflow-wrap:anywhere}
+.modelPicker:after{content:'';flex:none;border:solid #52755c;border-width:0 1.5px 1.5px 0;width:.35rem;height:.35rem;transform:translateY(-.08rem) rotate(45deg)}
+.modelPicker:hover{border-color:#497759}
+.modelDialog{margin:auto;width:min(23rem,90vw);padding:1.5rem;border:1px solid #cdd9cd;border-radius:1.2rem;color:#223e35;background:#fffef9;box-shadow:0 16px 72px #152c2326}
+.modelDialog::backdrop{background:#1f302b5c}
+.modelDialog h2{margin:0 0 1rem}
+.modelDialog label{display:block;margin-top:.8rem;font-size:.95rem;font-weight:600}
+.modelDialog select{margin-top:.35rem;padding:.65rem;font-size:1rem;font-weight:400}
+.modelDialog p{font-size:.87rem;color:#50685a}
+.modelDialog button{background:#345c48;color:white;width:100%}
+@media(max-width:420px){.modelPicker{font-size:.8rem;padding:.45rem .35rem}.entry strong{font-size:1.06rem}}

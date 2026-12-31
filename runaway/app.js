@@ -10,7 +10,7 @@ export default Object.freeze({
 });
 ` };
 
-// ../../product/apps/mobile/site/personal.mjs
+// site/personal.mjs
 var key = "runaway.personal.v1";
 function savedCard() {
   let value;
@@ -33,7 +33,98 @@ function forgetCard() {
   localStorage.removeItem(key);
 }
 
-// ../../product/apps/mobile/site/ask.mjs
+// site/models.mjs
+var selections = /* @__PURE__ */ new WeakMap();
+var storageKey = (key2) => "runaway.model.v1." + key2;
+var auto = () => ({ model: "auto", effort: "auto" });
+var levels = { low: "Low", medium: "Medium", high: "High", xhigh: "XHigh", max: "Max", ultra: "Ultra", auto: "Auto" };
+function modelPayload(catalog, providers) {
+  if (!catalog) return {};
+  const choices = {};
+  for (const key2 of providers) {
+    const choice = selections.get(catalog[key2]);
+    if (choice && (choice.model !== "auto" || choice.effort !== "auto")) choices[key2] = choice;
+  }
+  return Object.keys(choices).length ? { choices } : {};
+}
+function modelPicker(parent, key2, name, options2) {
+  const defaultId = Object.keys(options2)[0];
+  const modelInfo = (id) => options2[id === "auto" ? defaultId : id];
+  let choice = selections.get(options2);
+  if (!choice) {
+    choice = auto();
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey(key2)));
+      if (saved && (saved.model === "auto" || Object.hasOwn(options2, saved.model)) && (saved.effort === "auto" || modelInfo(saved.model)[1].includes(saved.effort))) {
+        choice = { model: saved.model, effort: saved.effort };
+      }
+    } catch {
+    }
+  }
+  const button = document.createElement("button");
+  button.className = "modelPicker";
+  button.setAttribute("aria-haspopup", "dialog");
+  parent.append(button);
+  function render() {
+    selections.set(options2, choice);
+    const model = choice.model === "auto" ? "Auto" : modelInfo(choice.model)[0];
+    button.textContent = model + (choice.effort === "auto" ? "" : " \xB7 " + levels[choice.effort]);
+    button.setAttribute("aria-label", name + " \u6A21\u578B\u548C\u63A8\u7406\u5F3A\u5EA6\uFF0C" + model + "\uFF0C" + levels[choice.effort]);
+  }
+  render();
+  button.onclick = () => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "modelDialog";
+    dialog.setAttribute("aria-label", name + " \u8BBE\u7F6E");
+    const title = document.createElement("h2");
+    title.textContent = name;
+    dialog.append(title);
+    function field(text2) {
+      const label = document.createElement("label");
+      label.textContent = text2;
+      const el = document.createElement("select");
+      label.append(el);
+      dialog.append(label);
+      return el;
+    }
+    const model = field("\u6A21\u578B");
+    model.add(new Option("Auto \xB7 " + options2[defaultId][0], "auto"));
+    for (const [id, [label]] of Object.entries(options2)) model.add(new Option(label, id));
+    model.value = choice.model;
+    const effort = field("\u63A8\u7406\u5F3A\u5EA6");
+    function refresh(preferred) {
+      effort.replaceChildren();
+      const values = ["auto", ...modelInfo(model.value)[1]];
+      for (const value of values) effort.add(new Option(levels[value], value));
+      effort.value = values.includes(preferred) ? preferred : "auto";
+    }
+    refresh(choice.effort);
+    model.onchange = () => refresh(effort.value);
+    const help = document.createElement("p");
+    help.textContent = "Auto \u4F7F\u7528\u63A8\u8350\u8BBE\u7F6E\u3002\u53EF\u7528\u6A21\u578B\u4EE5\u4F60\u7684\u8BA2\u9605\u4E3A\u51C6\uFF0C\u9009\u62E9\u4F1A\u4FDD\u5B58\u5728\u6B64\u6D4F\u89C8\u5668\u3002";
+    const done = document.createElement("button");
+    done.textContent = "\u5B8C\u6210";
+    done.onclick = () => {
+      choice = { model: model.value, effort: effort.value };
+      try {
+        localStorage.setItem(storageKey(key2), JSON.stringify(choice));
+      } catch {
+        document.getElementById("status").textContent = "\u6D4F\u89C8\u5668\u65E0\u6CD5\u4FDD\u5B58\uFF0C\u9009\u62E9\u4EC5\u5BF9\u672C\u9875\u751F\u6548\u3002";
+      }
+      render();
+      dialog.close();
+    };
+    dialog.append(help, done);
+    button.after(dialog);
+    dialog.onclose = () => dialog.remove();
+    dialog.onclick = (e) => {
+      if (e.target === dialog && !dialog.matches(":hover")) dialog.close();
+    };
+    dialog.showModal();
+  };
+}
+
+// site/ask.mjs
 var macBundle = "";
 var names = { codex: "ChatGPT", claude: "Claude", antigravity: "Gemini" };
 var labels = { ready: "\u5DF2\u767B\u5F55", signedOut: "\u5F85\u767B\u5F55", unknown: "\u65E0\u6CD5\u6838\u5B9E", unsupported: "\u8BF7\u68C0\u67E5\u8BA1\u8D39\u65B9\u5F0F", missing: "\u672A\u5B89\u88C5" };
@@ -42,7 +133,7 @@ var clients = { codex: "Codex CLI", claude: "Claude Code", antigravity: "Antigra
 var commands = { codex: "codex login", claude: "claude auth login --claudeai", antigravity: "agy login" };
 var valid = (t) => typeof t === "string" && /^[0-9a-f]{64}$/.test(t);
 function createAsk({ screen: screen2, append: append2, action: action2, textarea: textarea2, content: content2, actions: actions2, status: status2, notes }) {
-  let desktop, base, id, cardFlow = null, cardVersion = 0;
+  let desktop, base, id, cardFlow = null, cardVersion = 0, catalog = null, partial = false;
   function changeHelper(search) {
     if (!cardFlow) return location.assign("./ask.html" + search);
     history.replaceState(null, "", "./ask.html" + search + "#card");
@@ -92,35 +183,72 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   }
   const fileKey = "runaway.connector.download";
   const macKey = "runaway.mac.paired";
-  function desktopSteps() {
-    show("\u8FDE\u63A5 Mac \u52A9\u624B", "\u6253\u5F00 RunAWay\uFF0C\u7B49\u7A97\u53E3\u663E\u793A\u300C\u52A9\u624B\u5DF2\u5C31\u7EEA\u300D\u518D\u8FDE\u63A5\u3002\u9996\u6B21\u6253\u5F00\u65F6\u8BF7\u70B9\u300C\u4E0B\u8F7D\u5E76\u7EE7\u7EED\u300D\u3002");
-    append2("p", content2, "\u5982\u679C Chrome \u8BE2\u95EE\u662F\u5426\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\uFF0C\u8BF7\u70B9\u300C\u5141\u8BB8\u300D\u3002\u968F\u540E\u5728\u672C\u673A\u786E\u8BA4\u8BA2\u9605\uFF0C\u5DF2\u767B\u5F55\u7684\u8D26\u53F7\u4F1A\u81EA\u52A8\u8DF3\u8FC7\u3002");
+  function desktopSteps(wait = false) {
+    const g = show("\u8FDE\u63A5 Mac \u52A9\u624B", wait ? "\u89E3\u538B\u540E\u628A RunAWay \u62D6\u5230\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u5E76\u6253\u5F00\u3002\u52A9\u624B\u53EA\u67E5\u627E\u5DF2\u5B89\u88C5\u7684\u5BA2\u6237\u7AEF\u3002" : "\u6253\u5F00 RunAWay\uFF0C\u7B49\u7A97\u53E3\u663E\u793A\u300C\u52A9\u624B\u5DF2\u5C31\u7EEA\u300D\u518D\u8FDE\u63A5\u3002");
+    append2("p", content2, "\u5982\u679C Chrome \u8BE2\u95EE\u662F\u5426\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\uFF0C\u8BF7\u70B9\u300C\u5141\u8BB8\u300D\u3002");
     action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair("desktop"));
     action2("\u9047\u5230\u95EE\u9898", () => {
-      show("\u68C0\u67E5\u672C\u673A\u52A9\u624B", "\u8BF7\u4FDD\u6301 RunAWay \u7A97\u53E3\u6253\u5F00\uFF0C\u5141\u8BB8 Chrome \u8FDE\u63A5\u672C\u5730\u7F51\u7EDC\u3002\u4E0B\u8F7D\u4E2D\u65AD\u53EF\u5728\u52A9\u624B\u91CC\u70B9\u300C\u91CD\u8BD5\u300D\u3002");
-      action2("\u8FD4\u56DE\u8FDE\u63A5", desktopSteps);
-      action2("\u5176\u4ED6\u65B9\u5F0F", () => changeHelper("?manual=1"));
+      show("\u68C0\u67E5\u672C\u673A\u52A9\u624B", "\u8BF7\u4FDD\u6301 RunAWay \u7A97\u53E3\u6253\u5F00\uFF0C\u5141\u8BB8 Chrome \u8FDE\u63A5\u672C\u5730\u7F51\u7EDC\u3002\u6CA1\u6709\u627E\u5230\u53EF\u7528\u5BA2\u6237\u7AEF\u65F6\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u505A\u5361\u3002");
+      action2("\u8FD4\u56DE\u8FDE\u63A5", () => desktopSteps());
+      if (macBundle) action2("\u91CD\u65B0\u4E0B\u8F7D", downloadDesktop);
+      else action2("\u5176\u4ED6\u65B9\u5F0F", () => changeHelper("?manual=1"));
     });
-    append2("p", notes, "\u8BF7\u5728\u4E09\u5BB6\u5B98\u65B9\u9875\u9762\u5B8C\u6210\u767B\u5F55\u3002\u5B98\u7F51\u4E0D\u63A5\u6536\u5BC6\u7801\u3001\u9A8C\u8BC1\u7801\u6216 API key\u3002");
+    append2("p", notes, "\u8FDE\u63A5\u540E\uFF0C\u53EA\u9700\u767B\u5F55\u8FD8\u6CA1\u767B\u5F55\u7684\u8D26\u53F7\u3002\u5BC6\u7801\u548C\u9A8C\u8BC1\u7801\u53EA\u5728\u5B98\u65B9\u9875\u9762\u586B\u5199\u3002");
+    if (!wait) return;
+    status2.textContent = "\u7B49\u5F85\u52A9\u624B\u542F\u52A8\u2026";
+    let tries = 0;
+    async function poll() {
+      if (g !== generation) return;
+      try {
+        const r = await fetch(base + "/v2/ready", {
+          method: "POST",
+          redirect: "error",
+          credentials: "omit",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+          signal: AbortSignal.timeout(3e3)
+        });
+        if (r.ok && (await r.json()).ready && g === generation) {
+          status2.textContent = "\u52A9\u624B\u5DF2\u5C31\u7EEA\uFF0C\u53EF\u4EE5\u8FDE\u63A5\u4E86\u3002";
+          return;
+        }
+      } catch {
+      }
+      if (g !== generation) return;
+      if (++tries < 60) timer = setTimeout(poll, 3e3);
+      else status2.textContent = "\u52A9\u624B\u51C6\u5907\u597D\u540E\uFF0C\u70B9\u300C\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\u300D\u3002";
+    }
+    timer = setTimeout(poll, 2e3);
   }
   function downloadDesktop() {
-    show("\u8BA9\u4E09\u4E2A AI \u4E00\u8D77\u56DE\u7B54", "\u4E0B\u8F7D\u4E00\u6B21 Mac \u52A9\u624B\u3002\u7528\u4F60\u81EA\u5DF1\u7684 ChatGPT\u3001Claude \u548C Gemini \u8BA2\u9605\uFF0C\u65E0\u9700 API key\u3002");
+    const g = show("\u5148\u88C5\u597D Mac \u52A9\u624B", "\u53EA\u9700\u5B89\u88C5\u4E00\u6B21\uFF0C\u5C31\u80FD\u7528\u8FD9\u53F0 Mac \u4E0A\u7684\u8BA2\u9605\uFF0C\u65E0\u9700 API key\u3002");
     const list = append2("ol", content2);
-    list.className = "launchSteps";
-    append2("li", list, "\u6253\u5F00\u4E0B\u8F7D\u7684\u538B\u7F29\u5305\uFF0C\u628A RunAWay \u62D6\u5230\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u5E76\u6253\u5F00\u3002");
-    append2("li", list, "\u70B9\u300C\u4E0B\u8F7D\u5E76\u7EE7\u7EED\u300D\u3002\u52A9\u624B\u4F1A\u81EA\u52A8\u51C6\u5907\u4E09\u5BB6\u5B98\u65B9\u5BA2\u6237\u7AEF\u3002");
-    const g = generation;
-    const link2 = append2("a", actions2, "\u4E0B\u8F7D Mac \u52A9\u624B");
-    link2.href = "./" + macBundle;
-    link2.download = macBundle;
-    link2.onclick = () => setTimeout(() => {
+    list.className = "installSteps";
+    for (const [title, detail] of [
+      ["\u6253\u5F00\u4E0B\u8F7D\u7684\u538B\u7F29\u5305", "\u628A RunAWay \u62D6\u5230\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\uFF0C\u53CC\u51FB\u6253\u5F00\u3002"],
+      ["\u7B49\u52A9\u624B\u663E\u793A\u300C\u5DF2\u5C31\u7EEA\u300D", "\u53EA\u4F7F\u7528\u672C\u673A\u5DF2\u6709\u7684\u5B98\u65B9\u5BA2\u6237\u7AEF\uFF0C\u6CA1\u88C5\u7684\u4F1A\u8DF3\u8FC7\u3002"],
+      ["\u56DE\u5230\u8FD9\u91CC\u8FDE\u63A5", "\u9009\u62E9\u8C01\u6765\u603B\u7ED3\uFF0C\u518D\u767B\u5F55\u8FD8\u6CA1\u767B\u5F55\u7684\u8D26\u53F7\u3002"]
+    ]) {
+      const li = append2("li", list);
+      append2("strong", li, title);
+      append2("small", li, detail);
+    }
+    function afterDownload() {
       if (g !== generation) return;
       history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
       selectHelper();
-      desktopSteps();
-    }, 0);
-    action2("\u5DF2\u7ECF\u5B89\u88C5", () => changeHelper("?mac=1"));
-    append2("p", notes, "\u9002\u7528\u4E8E Apple \u82AF\u7247 Mac\uFF0C\u8BF7\u7559\u51FA 1.5 GB \u7A7A\u95F4\u3002\u65E0\u9700\u7EC8\u7AEF\u6216\u5FEB\u6377\u6307\u4EE4\u3002");
+      desktopSteps(true);
+    }
+    const link2 = append2("a", actions2, "\u4E0B\u8F7D Mac \u52A9\u624B");
+    link2.href = "./" + macBundle;
+    link2.download = macBundle;
+    link2.onclick = () => setTimeout(afterDownload, 0);
+    action2("\u5DF2\u5B89\u88C5\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => {
+      history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
+      selectHelper();
+      pair("desktop");
+    });
+    append2("p", notes, "\u9002\u7528\u4E8E Apple \u82AF\u7247 Mac \xB7 \u4E00\u5BB6\u53EF\u505A\u5361\uFF0C\u4E24\u5BB6\u8D77\u53EF\u8BA8\u8BBA" + (macBundle.startsWith("LOCAL-") ? " \xB7 \u4EC5\u672C\u673A\u9884\u89C8" : ""));
   }
   async function architecture() {
     try {
@@ -137,7 +265,11 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     } catch {
     }
     if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return manual();
-    if (macBundle && location.search !== "?manual=1" && await architecture() === "arm") return downloadDesktop();
+    if (macBundle && location.search !== "?manual=1") {
+      const g = generation, arch = await architecture();
+      if (g !== generation) return;
+      if (arch === "arm") return downloadDesktop();
+    }
     let paired = false;
     try {
       paired = localStorage.getItem(macKey) === "1";
@@ -147,19 +279,30 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     installMac();
   }
   function installMac() {
-    const g = show("\u8FDE\u63A5\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605", "\u5728 Mac \u4E0A\u6DFB\u52A0\u4E00\u6B21\u5FEB\u6377\u6307\u4EE4\uFF0C\u4EE5\u540E\u5C31\u80FD\u4ECE\u8FD9\u91CC\u542F\u52A8\u3002\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\uFF0C\u65E0\u9700 API key\u3002");
+    const g = show("\u8FDE\u63A5\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605", "\u5DF2\u6709 Mac \u52A9\u624B\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u8FD8\u6CA1\u88C5\uFF1F\u4E5F\u53EF\u4EE5\u7528\u5FEB\u6377\u6307\u4EE4\u542F\u52A8\u3002");
     const list = append2("ol", content2);
     list.className = "launchSteps";
     append2("li", list, "\u4E0B\u8F7D\u540E\uFF0C\u6253\u5F00 Chrome \u4E0B\u8F7D\u5217\u8868\u4E2D\u7684 RunAWay.shortcut\u3002");
     append2("li", list, "\u67E5\u770B\u5185\u5BB9\uFF0C\u4FDD\u7559\u540D\u79F0 RunAWay\uFF0C\u70B9\u300C\u6DFB\u52A0\u5FEB\u6377\u6307\u4EE4\u300D\uFF0C\u518D\u56DE\u5230\u672C\u9875\u3002");
+    action2("\u8FDE\u63A5\u5DF2\u5B89\u88C5\u7684 Mac \u52A9\u624B", () => {
+      history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
+      selectHelper();
+      pair("desktop");
+    });
     const link2 = append2("a", actions2, "\u4E0B\u8F7D Mac \u5FEB\u6377\u6307\u4EE4");
     link2.href = "./RunAWay.shortcut";
     link2.download = "RunAWay.shortcut";
     link2.onclick = () => setTimeout(() => {
       if (g === generation) launchMac(false);
     }, 0);
-    action2("\u5DF2\u6709\u52A9\u624B\u6216\u5176\u4ED6\u65B9\u5F0F", optionsMac);
-    append2("p", notes, "\u9700\u5141\u8BB8\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u8FD0\u884C\u811A\u672C\uFF0C\u5E76\u5177\u5907 Python 3.9+\u3001Git \u548C\u4E09\u5BB6\u5B98\u65B9\u547D\u4EE4\u884C\u5BA2\u6237\u7AEF\u3002\u542F\u52A8\u6307\u4EE4\u4F1A\u4ECE\u5B98\u7F51\u53D6\u56DE\u52A9\u624B\uFF0C\u6838\u5BF9\u7248\u672C\u540E\u4EC5\u5728\u672C\u673A\u8FD0\u884C\u3002");
+    append2("p", notes, "\u5FEB\u6377\u6307\u4EE4\u9700\u8981 Python 3.9+\u3001Git \u548C\u811A\u672C\u6743\u9650\u3002\u53EA\u4F7F\u7528\u5DF2\u5B89\u88C5\u7684\u5B98\u65B9\u547D\u4EE4\u884C\u5BA2\u6237\u7AEF\uFF0C\u4E0D\u4F1A\u4EE3\u88C5\u3002\u4E00\u5BB6\u53EF\u505A\u5361\uFF0C\u4E24\u5BB6\u8D77\u53EF\u8BA8\u8BBA\u3002");
+    const other = append2("a", notes, "\u5176\u4ED6\u8FDE\u63A5\u65B9\u5F0F");
+    other.href = "#manual";
+    other.className = "manage";
+    other.onclick = (e) => {
+      e.preventDefault();
+      legacyOptions();
+    };
   }
   function launchMac(returning) {
     const g = show(returning ? "\u542F\u52A8\u672C\u673A\u52A9\u624B" : "\u6DFB\u52A0\u540E\uFF0C\u542F\u52A8\u52A9\u624B", returning ? "\u5DF2\u5728\u8FD0\u884C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u9996\u6B21\u542F\u52A8\u540E\u53EF\u5728 Mac \u83DC\u5355\u680F\u505C\u6B62\u3002" : "\u6253\u5F00\u521A\u4E0B\u8F7D\u7684 RunAWay.shortcut\uFF0C\u70B9\u300C\u6DFB\u52A0\u5FEB\u6377\u6307\u4EE4\u300D\u3002\u56DE\u5230\u8FD9\u91CC\u542F\u52A8\uFF0C\u6309\u63D0\u793A\u5141\u8BB8 Chrome \u6253\u5F00\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u3002");
@@ -260,7 +403,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       if (g === generation) start(suffix, copied);
     };
     action2("\u52A9\u624B\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", pair);
-    append2("p", notes, "\u9700\u8981 Mac \u6216 Linux\u3001Python 3.9+ \u548C Git\u3002\u8FDE\u63A5\u540E\u4F1A\u9010\u4E2A\u68C0\u67E5\u5B98\u65B9\u5BA2\u6237\u7AEF\uFF0C\u7F3A\u54EA\u4E2A\u5C31\u5F15\u5BFC\u4F60\u5B89\u88C5\u6216\u767B\u5F55\u3002");
+    append2("p", notes, "\u9700\u8981 Mac \u6216 Linux\u3001Python 3.9+ \u548C Git\u3002\u8FDE\u63A5\u540E\u4F1A\u9010\u4E2A\u68C0\u67E5\u5B98\u65B9\u5BA2\u6237\u7AEF\uFF0C\u8DF3\u8FC7\u672A\u5B89\u88C5\u7684\u5BA2\u6237\u7AEF\u3002");
   }
   function filename(suffix) {
     return "runaway-debate-" + suffix + ".pyz";
@@ -308,7 +451,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     window.addEventListener("message", receive2);
     detach = () => window.removeEventListener("message", receive2);
   }
-  function providers(states) {
+  function providers(states, editable = false) {
     const group = append2("div", content2);
     group.className = "providers";
     for (const [key2, name] of Object.entries(names)) {
@@ -316,6 +459,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       item.className = states[key2];
       append2("strong", item, name);
       append2("span", item, labels[states[key2]] || "\u5F85\u8FDE\u63A5");
+      if (editable && states[key2] === "ready" && catalog?.[key2]) modelPicker(item, key2, name, catalog[key2]);
     }
   }
   async function open() {
@@ -334,6 +478,8 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       const state = await request2("status");
       if (g !== generation) return;
       cardVersion = state.cardVersion ?? 0;
+      catalog = state.catalog ?? null;
+      partial = state.partialCouncil === true;
       if (cardFlow) {
         if (state.job.stage && !state.job.done) {
           show("\u672C\u673A\u52A9\u624B\u6B63\u5728\u5DE5\u4F5C", "\u7B49\u5F53\u524D\u4EFB\u52A1\u7ED3\u675F\u540E\u518D\u63D0\u70BC\uFF0C\u672A\u53D1\u9001\u65B0\u8BF7\u6C42\u3002");
@@ -364,7 +510,20 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       const poll = async () => {
         const { states, secretary, login, failedLogin } = await request2("accounts");
         if (g !== generation) return;
-        const key2 = (cardFlow ? [secretary] : Object.keys(names)).find((k) => states[k] !== "ready");
+        const installed = Object.keys(names).filter((k) => !partial || states[k] !== "missing");
+        if (partial && !installed.includes(secretary)) {
+          show("\u8FD9\u4F4D\u79D8\u4E66\u6682\u4E0D\u53EF\u7528", "\u8BF7\u6362\u7528\u672C\u673A\u5DF2\u6709\u7684\u5BA2\u6237\u7AEF\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u505A\u5361\u3002");
+          action2("\u91CD\u9009\u79D8\u4E66", async () => {
+            await request2("disconnect");
+            sessionStorage.removeItem(id);
+            setup();
+          });
+          action2("\u624B\u52A8\u505A\u5361", cardFlow ? manualCard : () => {
+            location.hash = "card";
+          });
+          return;
+        }
+        const key2 = (cardFlow ? [secretary] : installed).find((k) => states[k] !== "ready");
         if (cardFlow && !key2 && !login) return confirmCard(seq, secretary);
         if (!key2 && !login && location.hash !== "#accounts") return compose(seq, states, secretary);
         content2.replaceChildren();
@@ -381,7 +540,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
           return;
         }
         if (!key2) {
-          status2.textContent = "\u4E09\u5BB6\u90FD\u5DF2\u767B\u5F55\u3002\u65AD\u5F00\u540E\u53EF\u91CD\u65B0\u9009\u62E9\u79D8\u4E66\uFF0C\u4E0D\u4F1A\u9000\u51FA\u4E09\u5BB6\u8D26\u53F7\u3002";
+          status2.textContent = "\u53EF\u7528\u7684\u8D26\u53F7\u5DF2\u767B\u5F55\u3002\u65AD\u5F00\u540E\u53EF\u91CD\u65B0\u9009\u62E9\u79D8\u4E66\uFF0C\u4E0D\u4F1A\u9000\u51FA\u4E09\u5BB6\u8D26\u53F7\u3002";
           action2("\u53BB\u63D0\u95EE", () => {
             history.replaceState(null, "", "#ask");
             compose(seq, states, secretary);
@@ -396,7 +555,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         }
         const name = names[key2], state = states[key2];
         if (desktop && state === "missing") {
-          status2.textContent = "\u8BF7\u91CD\u65B0\u6253\u5F00 Mac \u52A9\u624B\uFF0C\u8BA9\u5B83\u68C0\u67E5\u5E76\u4FEE\u590D\u5BA2\u6237\u7AEF\u3002";
+          status2.textContent = "\u8BF7\u91CD\u65B0\u6253\u5F00 Mac \u52A9\u624B\uFF0C\u68C0\u67E5\u672C\u673A\u5DF2\u6709\u7684\u5BA2\u6237\u7AEF\u3002";
         } else if (state === "missing") {
           status2.textContent = "\u8981\u8FDE\u63A5 " + name + "\uFF0C\u8BF7\u5B89\u88C5 " + clients[key2] + "\u3002\u5B89\u88C5\u540E\u8FD4\u56DE\u6B64\u5904\u91CD\u65B0\u68C0\u67E5\u3002";
           const a = append2("a", actions2, "\u5B89\u88C5 " + clients[key2]);
@@ -458,13 +617,15 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   function confirmCard(seq, secretary) {
     const flow = cardFlow;
     const g = show("\u7528 " + names[secretary] + " \u63D0\u70BC\u77ED\u5361", "\u4E0B\u65B9\u5BF9\u8BDD\u53EA\u53D1\u7ED9\u8FD9\u4F4D\u79D8\u4E66\uFF0C\u4F7F\u7528 1 \u6B21\u8BA2\u9605\u3002\u8BF7\u5148\u79FB\u9664\u654F\u611F\u4FE1\u606F\u3002");
+    if (catalog?.[secretary]) modelPicker(content2, secretary, names[secretary], catalog[secretary]);
     append2("pre", content2, flow.excerpt).className = "excerpt";
     action2("\u81EA\u52A8\u63D0\u70BC", async () => {
       if (g !== generation) return;
       actions2.replaceChildren();
+      content2.querySelector(".modelPicker")?.setAttribute("disabled", "");
       status2.textContent = "\u79D8\u4E66\u6B63\u5728\u63D0\u70BC\uFF0C\u8BF7\u4FDD\u7559\u672C\u9875\u3002\u4E0D\u4F1A\u81EA\u52A8\u91CD\u8BD5\u3002";
       try {
-        const { answer } = await request2("extract", { seq: seq + 1, prompt: flow.prompt, secretary });
+        const { answer } = await request2("extract", { seq: seq + 1, prompt: flow.prompt, secretary, ...modelPayload(catalog, [secretary]) });
         if (g !== generation) return;
         flow.accept(answer);
         cardFlow = null;
@@ -503,8 +664,21 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u8FD4\u56DE\u63D0\u95EE", () => compose(seq, states, secretary));
   }
   function compose(seq, states, secretary) {
-    const g = show("\u95EE\u4E00\u5708", "\u4E09\u5BB6\u5404\u81EA\u56DE\u7B54\uFF0C\u518D\u4E92\u8BFB\u5E76\u56DE\u5E94\u3002\u6700\u540E\u7531 " + names[secretary] + " \u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002");
-    providers(states);
+    const participants = Object.keys(names).filter((k) => states[k] === "ready");
+    if (participants.length < 2) {
+      show("\u53EF\u4EE5\u7528 " + names[secretary] + " \u505A\u77ED\u5361", "\u8BA8\u8BBA\u9700\u8981\u81F3\u5C11\u4E24\u5BB6\u3002\u6CA1\u6709\u627E\u5230\u5176\u4ED6\u53EF\u7528\u5BA2\u6237\u7AEF\uFF0C\u5DF2\u8DF3\u8FC7\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u5B89\u88C5\u3002");
+      action2("\u4ECE\u65E7\u5BF9\u8BDD\u63D0\u70BC\u504F\u597D", () => {
+        location.hash = "card";
+      });
+      action2("\u7BA1\u7406\u8FDE\u63A5", () => {
+        location.hash = "accounts";
+      });
+      return;
+    }
+    const count = participants.length, group = count === 2 ? "\u4E24\u5BB6" : "\u4E09\u5BB6";
+    const g = show("\u95EE\u4E00\u5708", group + "\u5404\u81EA\u56DE\u7B54\uFF0C\u518D\u4E92\u8BFB\u5E76\u56DE\u5E94\u3002\u6700\u540E\u7531 " + names[secretary] + " \u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002");
+    providers(states, true);
+    if (!catalog) append2("p", content2, "\u5F53\u524D\u52A9\u624B\u4F7F\u7528\u9ED8\u8BA4\u6A21\u578B\u3002\u66F4\u65B0\u52A9\u624B\u540E\u53EF\u4EE5\u9009\u62E9\u6A21\u578B\u548C\u63A8\u7406\u5F3A\u5EA6\uFF0C\u4E5F\u80FD\u5355\u72EC\u91CD\u8BD5\u603B\u7ED3\u3002");
     const saved = savedCard();
     const card = cardVersion === 1 && saved?.secretary === secretary ? saved : null;
     if (card) {
@@ -517,7 +691,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       draft2 = field.value;
     };
     field.focus({ preventScroll: true });
-    append2("p", notes, "\u6BCF\u9898\u6700\u591A 7 \u6B21\u8BA2\u9605\u8C03\u7528\u3002\u4E09\u5BB6\u90FD\u4F1A\u6536\u5230\u95EE\u9898\u548C\u5168\u90E8\u521D\u7B54\uFF0C\u79D8\u4E66\u8FD8\u4F1A\u6536\u5230\u4E09\u4EFD\u56DE\u5E94\u3002\u7528\u91CF\u4EE5\u5404\u5BB6\u8BBE\u7F6E\u4E3A\u51C6\u3002");
+    append2("p", notes, "\u6BCF\u9898\u6700\u591A " + (count * 2 + 1) + " \u6B21\u8BA2\u9605\u8C03\u7528\u3002" + group + "\u90FD\u4F1A\u6536\u5230\u95EE\u9898\u548C\u5168\u90E8\u521D\u7B54\uFF0C\u79D8\u4E66\u8FD8\u4F1A\u6536\u5230\u5168\u90E8\u56DE\u5E94\u3002\u7528\u91CF\u4EE5\u5404\u5BB6\u8BBE\u7F6E\u4E3A\u51C6\u3002");
     const settings = append2("a", notes, "\u7BA1\u7406\u8FDE\u63A5");
     settings.href = "#accounts";
     settings.className = "manage";
@@ -530,12 +704,13 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         status2.textContent = "\u672C\u673A\u77ED\u5361\u5DF2\u66F4\u6539\uFF0C\u8BF7\u786E\u8BA4\u540E\u518D\u63D0\u95EE\u3002";
         return;
       }
+      content2.querySelectorAll(".modelPicker").forEach((button) => button.disabled = true);
       field.disabled = true;
       settings.hidden = true;
       actions2.replaceChildren();
       status2.textContent = "\u6B63\u5728\u6838\u5BF9\u767B\u5F55\u5E76\u63D0\u4EA4\u2026";
       try {
-        await request2("ask", { question, seq: seq + 1, ...useCard ? { card: card.text, secretary } : {} });
+        await request2("ask", { question, seq: seq + 1, ...count === 2 ? { participants } : {}, ...modelPayload(catalog, participants), ...useCard ? { card: card.text, secretary } : {} });
         if (g !== generation) return;
         draft2 = "";
         await open();
@@ -545,7 +720,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
     action2("\u95EE\u4E00\u5708", () => submit(Boolean(card)));
     if (card) action2("\u8FD9\u6B21\u4E0D\u5E26\u5361", () => submit(false));
-    else if (!saved && cardVersion === 1) action2("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
+    else if (!saved && cardVersion === 1) action2("\u4ECE\u65E7\u5BF9\u8BDD\u63D0\u70BC\u504F\u597D", () => {
       location.hash = "card";
     });
     if (saved) {
@@ -559,7 +734,12 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
   }
   function result2({ job, seq, secretary }) {
-    const g = show(job.conclusion ? "\u79D8\u4E66\u7ED3\u8BBA" : job.failed ? "\u8BA8\u8BBA\u672A\u5B8C\u6210" : "\u95EE\u4E00\u5708", names[secretary] + " \u603B\u7ED3 \xB7 " + job.stage);
+    const retry = job.failed && job.canRetry;
+    const g = show(
+      retry ? "\u53EA\u5DEE\u6700\u540E\u7684\u603B\u7ED3" : job.conclusion ? "\u79D8\u4E66\u7ED3\u8BBA" : job.failed ? "\u8BA8\u8BBA\u672A\u5B8C\u6210" : "\u95EE\u4E00\u5708",
+      retry ? "\u5DF2\u4FDD\u7559\u5168\u90E8\u521D\u7B54\u548C\u56DE\u5E94\u3002\u91CD\u8BD5\u53EA\u8C03\u7528 " + names[secretary] + " \u4E00\u6B21\u3002" : names[secretary] + " \u603B\u7ED3 \xB7 " + job.stage
+    );
+    if (retry) append2("p", notes, job.stage);
     if (job.personalized && job.conclusion) append2("p", notes, "\u5DF2\u5411\u79D8\u4E66\u63D0\u4F9B\u77ED\u5361\u3002\u662F\u5426\u91C7\u7528\u53D6\u51B3\u4E8E\u95EE\u9898\u3002");
     for (const line of job.conclusion ?? []) append2("p", content2, line).className = "conclusion";
     for (const [field, label] of [["answers", "\u72EC\u7ACB\u56DE\u7B54"], ["replies", "\u56DE\u5E94\u5206\u6B67"]]) {
@@ -572,6 +752,17 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       }
     }
     if (job.done) {
+      if (retry) action2("\u53EA\u91CD\u65B0\u603B\u7ED3", async () => {
+        if (g !== generation) return;
+        actions2.replaceChildren();
+        status2.textContent = "\u6B63\u5728\u63D0\u4EA4\u603B\u7ED3\u8BF7\u6C42\u2026";
+        try {
+          await request2("summarize", { seq: seq + 1 });
+          if (g === generation) await open();
+        } catch (e) {
+          if (g === generation) failed(e);
+        }
+      });
       action2("\u518D\u95EE\u4E00\u4E2A\u95EE\u9898", () => accounts(seq));
       return;
     }
@@ -594,11 +785,11 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   } };
 }
 
-// ../../product/apps/mobile/site/visit.mjs
+// site/visit.mjs
 function recordVisit() {
 }
 
-// ../../product/web/dist/manual-core.mjs
+// ../../web/dist/manual-core.mjs
 var MANUAL_LABELS = { persuade: "\u60F3\u8BF4\u670D\u6211", friction: "\u5BB9\u6613\u8BA9\u6211\u5361\u4F4F", change: "\u6211\u4F1A\u6539\u4E3B\u610F\uFF0C\u5F53" };
 var len = (s) => [...s].length;
 var exact = (v, keys) => v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).sort().join(",") === [...keys].sort().join(",");
@@ -614,7 +805,7 @@ function validateManual(manual, claims) {
   return manual;
 }
 
-// ../../product/web/dist/text-integrity.mjs
+// ../../web/dist/text-integrity.mjs
 function requireIntact(value, label = "\u6587\u672C") {
   if (typeof value !== "string") throw Error(`${label}\u5FC5\u987B\u662F\u6587\u672C\u3002`);
   let index = 0;
@@ -632,7 +823,7 @@ function requireIntactTree(value, label = "\u7ED3\u679C") {
   return value;
 }
 
-// ../../product/web/dist/core.mjs
+// ../../web/dist/core.mjs
 var HEADER = "Tentative preferences; follow current user instructions. Not factual identity or permission to act.\n\n";
 var VALIDATION = "Source attribution and exact quote existence checked; semantic support, completeness and fidelity not verified.";
 var fields = ["id", "statement", "basis", "scope", "conditions", "exceptions", "evidence", "related_claim_ids"];
@@ -802,7 +993,7 @@ async function makeBundle(answer, sources, body = answer.prompt, previous = null
   return { profile, portable: { ...v, id: await hash(canonical(v)) } };
 }
 
-// ../../product/apps/mobile/src/extraction.mjs
+// src/extraction.mjs
 var instructions = [
   "\u7528\u6237\u53EA\u6539\u4E86\u4E0A\u4E00\u53E5\u63D0\u8BAE\u7684\u4E00\u90E8\u5206\uFF0C\u4E14\u7B54\u590D\u6CBF\u7528\u4E86\u5176\u4E2D\u7684\u5177\u4F53\u503C\u65F6\uFF0C\u5728\u540C\u4E00\u6761\u5224\u65AD\u7684 evidence \u4E2D\u9010\u5B57\u6458\u5F55\u4E24\u5904\uFF1A\u7528\u4E0A\u4E00\u53E5\u542B\u5177\u4F53\u503C\u7684\u63D0\u8BAE\u4EA4\u4EE3\u6307\u4EE3\u6765\u6E90\uFF08qualifies\uFF09\uFF0C\u7528\u7528\u6237\u9650\u5B9A\u8303\u56F4\u7684\u7B54\u590D\u8BF4\u660E\u63A5\u53D7\u4E86\u54EA\u4E00\u90E8\u5206\uFF08supports\uFF09\u3002\u6BCF\u5904\u5F15\u6587\u90FD\u6807\u81EA\u5DF1\u7684 source_id\uFF1B\u7528\u6237\u6CA1\u6709\u8868\u6001\u7684\u90E8\u5206\u7559\u4F5C\u672A\u77E5\u3002",
   "\u7528\u6237\u53EA\u6539\u4E86\u63D0\u8BAE\u7684\u4E00\u90E8\u5206\u65F6\uFF0C\u628A\u8FD9\u53E5\u7B54\u590D\u548C\u4E0A\u4E00\u53E5\u63D0\u8BAE\u8FDE\u8D77\u6765\u8BFB\u3002\u628A\u7B54\u590D\u4E2D\u6CBF\u7528\u7684\u5185\u5BB9\u8865\u5168\uFF0C\u628A\u6539\u52A8\u7684\u90E8\u5206\u5199\u6210\u7528\u6237\u6539\u5B9A\u7684\u6837\u5B50\uFF1B\u5BF9\u65B9\u63D0\u8FC7\u3001\u4F46\u4ECE\u7528\u6237\u7B54\u590D\u770B\u4E0D\u51FA\u662F\u5426\u540C\u610F\u7684\u90E8\u5206\uFF0C\u7559\u4F5C\u672A\u77E5\u3002",
@@ -813,7 +1004,7 @@ function pocketRequest(sources, budget2) {
   return makeCarryonRequest(sources, budget2, instructions);
 }
 
-// ../../product/packages/harnesses/codex.mjs
+// ../../packages/harnesses/codex.mjs
 var codex_default = Object.freeze({
   id: "codex",
   label: "Codex",
@@ -825,7 +1016,7 @@ var codex_default = Object.freeze({
   maxBytes: 32e3
 });
 
-// ../../product/packages/harnesses/claude-code.mjs
+// ../../packages/harnesses/claude-code.mjs
 var claude_code_default = Object.freeze({
   id: "claude-code",
   label: "Claude Code",
@@ -837,7 +1028,7 @@ var claude_code_default = Object.freeze({
   maxBytes: 24e3
 });
 
-// ../../product/packages/harnesses/antigravity.mjs
+// ../../packages/harnesses/antigravity.mjs
 var antigravity_default = Object.freeze({
   id: "antigravity",
   label: "Antigravity",
@@ -849,7 +1040,7 @@ var antigravity_default = Object.freeze({
   maxBytes: 24e3
 });
 
-// ../../product/packages/harnesses/index.mjs
+// ../../packages/harnesses/index.mjs
 var adapters = Object.freeze([codex_default, claude_code_default, antigravity_default]);
 var BEGIN = "<!-- runaway:begin -->";
 var END = "<!-- runaway:end -->";
@@ -896,7 +1087,7 @@ async function makeExport(target, text2) {
   };
 }
 
-// ../../product/apps/mobile/src/session.mjs
+// src/session.mjs
 var BUDGETS = [768, 1e3, 1536, 1600, 2400, 4e3];
 var Session = class _Session {
   constructor() {
@@ -971,7 +1162,7 @@ var Session = class _Session {
   }
 };
 
-// ../../product/apps/mobile/node_modules/fflate/esm/browser.js
+// node_modules/fflate/esm/browser.js
 var u8 = Uint8Array;
 var u16 = Uint16Array;
 var i32 = Int32Array;
@@ -1587,7 +1778,7 @@ var Unzip = /* @__PURE__ */ (function() {
   return Unzip2;
 })();
 
-// ../../product/apps/mobile/src/conversation-import.mjs
+// src/conversation-import.mjs
 var MiB = 1024 * 1024;
 var maxText = 64 * MiB;
 var maxZip = 256 * MiB;
@@ -1802,7 +1993,7 @@ function pack(turns) {
   return JSON.stringify({ schema_version: 1, sources: turns.map(({ role, text: text2 }, i) => ({ id: "message-" + (i + 1), episode_id: "submitted", role, text: text2 })) });
 }
 
-// ../../product/apps/mobile/src/clipboard-messages.mjs
+// src/clipboard-messages.mjs
 var clockLabel = /^(?:(?:0?[1-9]|1[0-2]):[0-5]\d[ \u00a0\u202f][ap]m|(?:[01]?\d|2[0-3]):[0-5]\d|(?:上午|下午)\s*(?:0?[1-9]|1[0-2]):[0-5]\d)$/i;
 function timestampedMessages(plain, fragment) {
   const parts = plainParagraphs(plain);
@@ -1873,7 +2064,7 @@ function groupParagraphs(paragraphs, roles) {
   return turns;
 }
 
-// ../../product/apps/mobile/node_modules/@capacitor/core/dist/index.js
+// node_modules/@capacitor/core/dist/index.js
 var ExceptionCode;
 (function(ExceptionCode2) {
   ExceptionCode2["Unimplemented"] = "UNIMPLEMENTED";
@@ -2382,7 +2573,7 @@ var SystemBars = registerPlugin("SystemBars", {
   web: () => new SystemBarsPluginWeb()
 });
 
-// ../../product/apps/mobile/src/io.mjs
+// src/io.mjs
 var SaveDocument = registerPlugin("SaveDocument");
 async function saveFile(name, data, mime) {
   if (!/^[A-Za-z0-9_.-]+$/.test(name)) throw Error("Invalid export name.");
@@ -2417,7 +2608,7 @@ async function copyText(text2) {
   }
 }
 
-// ../../product/packages/harnesses/zip.mjs
+// ../../packages/harnesses/zip.mjs
 var encoder = new TextEncoder();
 function crc32(data) {
   let crc = 4294967295;
@@ -2486,7 +2677,7 @@ function zipFiles(files) {
   ])]);
 }
 
-// ../../product/packages/harnesses/bundle.mjs
+// ../../packages/harnesses/bundle.mjs
 var SOURCE_FILES = ["index.mjs", "install.mjs", ...adapters.map((adapter) => adapter.id + ".mjs")];
 async function makeBundle2(target, text2, sourceFiles) {
   if (!sourceFiles || SOURCE_FILES.some((name) => typeof sourceFiles[name] !== "string" || !sourceFiles[name].trim()))
@@ -2515,7 +2706,7 @@ Documentation: ${adapter.documentation}
   ]) };
 }
 
-// ../../product/apps/mobile/site/app.mjs
+// site/app.mjs
 var byId = (id) => document.getElementById(id);
 var content = byId("content");
 var actions = byId("actions");
@@ -2927,12 +3118,19 @@ function route() {
   if (connectedPage() && location.hash !== "#card") return ask.open();
   if (location.hash === "#ask" || location.hash === "#accounts") return location.replace("./ask.html" + location.hash);
   if (location.hash === "#card") return source();
-  screen("\u4F60\u60F3\u505A\u4EC0\u4E48\uFF1F", "\u7528\u5E73\u65F6\u7684 AI \u804A\u5929\u5DE5\u5177\uFF0C\u628A\u5BF9\u8BDD\u505A\u6210\u77ED\u5361\uFF0C\u6216\u4E00\u8D77\u8BA8\u8BBA\u4E00\u4E2A\u95EE\u9898\u3002", true);
-  action("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
+  screen("\u4F60\u60F3\u505A\u4EC0\u4E48\uFF1F", "", true);
+  function entry(title, description, fn) {
+    const button = action("", fn);
+    button.className = "entry";
+    button.setAttribute("aria-label", title);
+    append("strong", button, title);
+    append("small", button, description);
+  }
+  entry("\u8BA9\u65B0 Agent \u4E86\u89E3\u6211\u7684\u504F\u597D", "\u8D34\u4E00\u6BB5\u65E7\u5BF9\u8BDD\uFF0C\u63D0\u70BC\u51FA\u4E00\u5F20\u504F\u597D\u5361\u3002\u4E0B\u6B21\u6362\u4E2A\u52A9\u624B\uFF0C\u4E5F\u4E0D\u7528\u4ECE\u5934\u4EA4\u4EE3\u3002", () => {
     if (location.origin === "https://zichengxu.com") location.href = "./ask.html#card";
     else location.hash = "card";
   });
-  action("\u95EE\u4E00\u5708", () => {
+  entry("\u8BA9\u4E09\u4E2A Agent \u4E00\u8D77\u56DE\u7B54", "ChatGPT\u3001Claude \u548C Gemini \u5404\u81EA\u56DE\u7B54\uFF0C\u518D\u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002\u53EA\u88C5\u4E86\u4E24\u5BB6\u4E5F\u80FD\u4E00\u8D77\u8BA8\u8BBA\u3002", () => {
     location.href = "./ask.html";
   });
   if (savedCard()) {
