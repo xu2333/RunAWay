@@ -92,7 +92,7 @@ html:lang(en) p{text-wrap:balance}
 <details class="work">
 <summary><span data-en="Art">创作</span><b data-en="Music &amp; Animation">音乐与动画</b></summary>
 <div class="works-list">
-<a href="https://www.bilibili.com/video/BV1s2yUz3EzX/"><strong data-en="Wukong, Ease Up!">猴哥，收一收</strong><span data-en="Music video · 1:40">音乐短片 · 1 分 40 秒</span></a>
+<a href="https://www.bilibili.com/video/BV1s2yUz3EzX/"><strong data-en="Wukong, Ease Up">猴哥，收一收</strong><span data-en="Music video · 1:40">音乐短片 · 1 分 40 秒</span></a>
 <a href="https://www.bilibili.com/video/BV1Jeb567Ez9/"><strong data-en="Where the Sun Hides">日隐之处</strong><span data-en="Animated short · 1:45">动画短片 · 1 分 45 秒</span></a>
 </div>
 </details>
@@ -113,13 +113,19 @@ function showEnglish(en) {
   language.lang = en ? 'zh-CN' : 'en';
   language.querySelector('span').textContent = en ? '中文' : 'English';
 }
-let initial = 'zh';
-try { initial = localStorage.getItem(storageKey) || initial; } catch {}
-showEnglish(initial === 'en');
+let preference;
+try { preference = localStorage.getItem(storageKey); } catch {}
+function applyLanguage() {
+  const primary = navigator.languages?.[0] || navigator.language || '';
+  const automatic = !/^zh(?:-|$)/i.test(primary);
+  showEnglish(preference === 'en' || (preference !== 'zh' && automatic));
+}
+applyLanguage();
+window.addEventListener('languagechange', applyLanguage);
 language.addEventListener('click', () => {
-  const en = document.documentElement.lang !== 'en';
-  showEnglish(en);
-  try { localStorage.setItem(storageKey, en ? 'en' : 'zh'); } catch {}
+  preference = document.documentElement.lang === 'en' ? 'zh' : 'en';
+  applyLanguage();
+  try { localStorage.setItem(storageKey, preference); } catch {}
 });
 language.hidden = false;
 
