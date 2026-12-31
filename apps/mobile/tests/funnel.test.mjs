@@ -51,7 +51,7 @@ test('local funnel distinguishes departure, first-pass success and return after 
         await page.getByRole('button',{name:'复制修正要求'}).click();
       }
       await page.getByRole('textbox').fill(JSON.stringify(fixture.answer));
-      await page.getByRole('heading',{name:fixture.answer.name}).waitFor();
+      await page.getByRole('heading',{name:'你的偏好'}).waitFor();
       if (pathway==='first-pass') {
         await page.getByRole('button',{name:'复制这段话'}).click();
         await page.getByRole('heading',{name:'偏好已复制'}).waitFor();

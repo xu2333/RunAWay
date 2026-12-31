@@ -1,4 +1,5 @@
 import {savedCard,forgetCard} from './personal.mjs';
+import {preferenceRequest,reviewPreferences,visibleBody} from './preferences.mjs';
 import {createAsk} from './ask.mjs';
 import {recordVisit} from './visit.mjs';
 import {Session} from '../src/session.mjs';
@@ -14,7 +15,7 @@ const session=new Session();
 let draft='', clip=null, request='', answerDraft='', epoch=0;
 const budget=768;
 const connectedPage=()=>location.pathname.endsWith('/ask.html');
-let activation=null;
+let activation=null,temporary=[];
 const bytes=text=>new TextEncoder().encode(text).length;
 
 function screen(title,hint,home=false){
@@ -50,8 +51,8 @@ function chooser(label,options){
 }
 function code(text){return append('pre',content,text);}
 function source(){
-  activation=null;
-  screen('粘贴一段聊天记录','找一段你提过要求的对话，比如「回答短一点，先给结论」。我们会把你的要求整理成一段话，下次开新聊天时直接粘贴就行。',true);
+  activation=null;temporary=[];
+  screen('粘贴一段聊天记录','找一段你说过「以后回答短一点，先给结论」这类话的聊天。我们会把你想沿用的要求整理出来。',true);
   append('p',byId('notes'),'这一步不会发送聊天记录。请先删掉不想分享的内容。');
   const field=textarea('粘贴聊天记录',draft);
   field.placeholder='把你说的话和对方的回复一起粘贴到这里';
@@ -142,7 +143,8 @@ async function intake(raw){
   }
 }
 function prepare(raw){
-  request=session.prepare(raw,'trajectory',budget);answerDraft='';
+  session.prepare(raw,'trajectory',budget);
+  request=preferenceRequest(session.prepared);answerDraft='';
   recordVisit('ready');
   const labels={user:'我',assistant:'助手',tool:'工具',context:'背景'};
   const excerpt=session.prepared.sources.sources.map(s=>labels[s.role]+'：'+s.text).join('\n\n');
@@ -153,10 +155,7 @@ function prepare(raw){
     code(excerpt).className='excerpt';
   }
   if(!connectedPage())return manual();
-  return ask.prepareCard({prompt:request,excerpt,manual,back:source,accept:answer=>{
-      importReply(answer);
-      if(!session.answer.claims.length)throw Error('没找到你明确说过的要求。换一段你告诉对方该怎么改的聊天试试。');
-    },
+  return ask.prepareCard({prompt:request,excerpt,manual,back:source,accept:importReply,
     clear:()=>{session.reset();draft=request=answerDraft='';clip=activation=null;},
     display:next=>{activation=next;result();}});
 }
@@ -186,7 +185,10 @@ function importReply(value){
     const fences=[...reply.matchAll(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gim)];
     if(fences.length===1)reply=fences[0][1];
   }
-  session.importAnswer(reply);recordVisit('valid');
+  const review=reviewPreferences(reply,session.prepared);
+  if(review.answer)session.importAnswer(JSON.stringify(review.answer));
+  temporary=review.temporary;
+  recordVisit('valid');
 }
 function receive(){
   screen('把完整回复粘贴到这里','在刚打开的聊天里粘贴并发送。等对方答完，复制整条回复，回到这里粘贴。');
@@ -209,12 +211,22 @@ function receive(){
   field.oninput=()=>{answerDraft=field.value;actions.replaceChildren();status.textContent='';clearTimeout(timer);timer=setTimeout(check,220);};
 }
 function result(exportOnly=false){
+  if(!session.answer && !session.portable){
+    screen(temporary.length?'这次的要求':'还没找到明确的偏好',
+      temporary.length?'还不确定你以后是否也想这样，所以没有保存为长期偏好。':'试试你说过「以后也这样」的对话。已有偏好没有改变。');
+    for(const quote of temporary)append('blockquote',content,quote);
+    action('换一段对话',()=>{
+      session.reset();draft=request=answerDraft='';clip=null;source();
+    });
+    return;
+  }
   const prompt=session.portable?.text??BOUNDARY+session.body+'\n';
   const activate=activation && !exportOnly;
-  screen(session.answer?.name??'你的偏好说明',activate?
-    '这张偏好卡可以给新 Agent 用。保存后会替换本浏览器里的旧版。只有在总结时，'+activation.name+' 才会收到这份说明，原聊天记录不会发过去。共用电脑请勿保存。':
-    '这张卡写着你喜欢的回答方式。检查一下，再复制到新聊天的开头。');
-  code(prompt);
+  screen('你的偏好',activate?
+    '保存后会替换旧偏好。只有 '+activation.name+' 总结时会收到这段话。共用电脑请勿保存。':
+    '复制到新聊天的开头，就能让 Agent 参考这些要求。');
+  code(visibleBody(prompt));
+  if(temporary.length)append('p',byId('notes'),'仅限这次的要求已略过。');
   if(activate){
     action('保存偏好并去提问',()=>activation.use(prompt));
     action('复制或导出',()=>result(true));
@@ -225,16 +237,6 @@ function result(exportOnly=false){
       action('导出或分享',options);action('核对这张卡',inspect);
     });
     action('导出或分享',options);
-  }
-  if(session.answer?.claims.length){
-    const notes=byId('notes');
-    append('h2',notes,'这些偏好是从哪句话看出来的？');
-    const labels={user:'你',assistant:'助手',tool:'工具',context:'背景'};
-    const sources=new Map(session.prepared.sources.sources.map(s=>[s.id,s]));
-    for(const claim of session.answer.claims){
-      append('p',notes,claim.statement);
-      for(const e of claim.evidence)append('blockquote',notes,labels[sources.get(e.source_id).role]+'：'+e.quote);
-    }
   }
 }
 function options(){
