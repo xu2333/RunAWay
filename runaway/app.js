@@ -176,7 +176,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     });
   }
   function failed(err2) {
-    show("\u8FDE\u63A5\u4E2D\u65AD", "\u8BF7\u786E\u8BA4\u672C\u673A\u52A9\u624B\u4ECD\u5728\u8FD0\u884C\uFF0C\u5E76\u5141\u8BB8 Chrome \u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002\u82E5\u5DF2\u63D0\u4EA4\u95EE\u9898\uFF0C\u5237\u65B0\u53EA\u67E5\u8BE2\u8FDB\u5EA6\u3002");
+    show("\u8FDE\u63A5\u4E2D\u65AD", "\u8BF7\u4FDD\u6301\u7535\u8111\u4E0A\u7684 RunAWay \u5F00\u7740\u3002\u5982\u679C\u5DF2\u7ECF\u63D0\u8FC7\u95EE\u9898\uFF0C\u53EF\u4EE5\u5237\u65B0\u67E5\u770B\u8FDB\u5EA6\uFF0C\u4E0D\u4F1A\u91CD\u590D\u63D0\u95EE\u3002");
     status2.textContent = err2.name === "Error" ? err2.message : "\u6CA1\u6709\u6536\u5230\u672C\u673A\u56DE\u590D\u3002";
     action2("\u91CD\u65B0\u68C0\u67E5", open);
     action2("\u67E5\u770B\u8FDE\u63A5\u6B65\u9AA4", setup);
@@ -184,16 +184,16 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   const fileKey = "runaway.connector.download";
   const macKey = "runaway.mac.paired";
   function desktopSteps(wait = false) {
-    const g = show("\u8FDE\u63A5 Mac \u52A9\u624B", wait ? "\u89E3\u538B\u540E\u628A RunAWay \u62D6\u5230\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u5E76\u6253\u5F00\u3002\u52A9\u624B\u53EA\u67E5\u627E\u5DF2\u5B89\u88C5\u7684\u5BA2\u6237\u7AEF\u3002" : "\u6253\u5F00 RunAWay\uFF0C\u7B49\u7A97\u53E3\u663E\u793A\u300C\u52A9\u624B\u5DF2\u5C31\u7EEA\u300D\u518D\u8FDE\u63A5\u3002");
+    const g = show("\u8FDE\u63A5\u8FD9\u53F0 Mac", wait ? "\u89E3\u538B\u540E\uFF0C\u628A RunAWay \u62D6\u8FDB\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\uFF0C\u518D\u53CC\u51FB\u6253\u5F00\u3002" : "\u5728\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u91CC\u6253\u5F00 RunAWay\u3002\u770B\u5230\u300C\u52A9\u624B\u5DF2\u5C31\u7EEA\u300D\u540E\uFF0C\u56DE\u5230\u8FD9\u91CC\u70B9\u300C\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\u300D\u3002");
     append2("p", content2, "\u5982\u679C Chrome \u8BE2\u95EE\u662F\u5426\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\uFF0C\u8BF7\u70B9\u300C\u5141\u8BB8\u300D\u3002");
     action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair("desktop"));
     action2("\u9047\u5230\u95EE\u9898", () => {
-      show("\u68C0\u67E5\u672C\u673A\u52A9\u624B", "\u8BF7\u4FDD\u6301 RunAWay \u7A97\u53E3\u6253\u5F00\uFF0C\u5141\u8BB8 Chrome \u8FDE\u63A5\u672C\u5730\u7F51\u7EDC\u3002\u6CA1\u6709\u627E\u5230\u53EF\u7528\u5BA2\u6237\u7AEF\u65F6\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u505A\u5361\u3002");
+      show("\u68C0\u67E5\u672C\u673A\u52A9\u624B", "\u5982\u679C\u6CA1\u770B\u5230\u8FDE\u63A5\u7A97\u53E3\uFF0C\u8BF7\u68C0\u67E5 RunAWay \u662F\u5426\u8FD8\u5F00\u7740\uFF0C\u5E76\u5728 Chrome \u7F51\u7AD9\u8BBE\u7F6E\u4E2D\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002");
       action2("\u8FD4\u56DE\u8FDE\u63A5", () => desktopSteps());
       if (macBundle) action2("\u91CD\u65B0\u4E0B\u8F7D", downloadDesktop);
       else action2("\u5176\u4ED6\u65B9\u5F0F", () => changeHelper("?manual=1"));
     });
-    append2("p", notes, "\u8FDE\u63A5\u540E\uFF0C\u53EA\u9700\u767B\u5F55\u8FD8\u6CA1\u767B\u5F55\u7684\u8D26\u53F7\u3002\u5BC6\u7801\u548C\u9A8C\u8BC1\u7801\u53EA\u5728\u5B98\u65B9\u9875\u9762\u586B\u5199\u3002");
+    append2("p", notes, "\u8FDE\u63A5\u65F6\u4E0D\u4F1A\u53D1\u9001\u95EE\u9898\u3002\u9700\u8981\u767B\u5F55\u65F6\uFF0C\u8BF7\u5728\u5BF9\u5E94\u670D\u52A1\u7684\u5B98\u7F51\u8F93\u5165\u5BC6\u7801\u548C\u9A8C\u8BC1\u7801\u3002");
     if (!wait) return;
     status2.textContent = "\u7B49\u5F85\u52A9\u624B\u542F\u52A8\u2026";
     let tries = 0;
@@ -221,12 +221,12 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     timer = setTimeout(poll, 2e3);
   }
   function downloadDesktop() {
-    const g = show("\u5148\u88C5\u597D Mac \u52A9\u624B", "\u53EA\u9700\u5B89\u88C5\u4E00\u6B21\uFF0C\u5C31\u80FD\u7528\u8FD9\u53F0 Mac \u4E0A\u7684\u8BA2\u9605\uFF0C\u65E0\u9700 API key\u3002");
+    const g = show("\u5728 Mac \u4E0A\u5B89\u88C5 RunAWay", "\u88C5\u597D\u540E\uFF0C\u7F51\u9875\u5C31\u80FD\u901A\u8FC7\u8FD9\u53F0 Mac \u4F7F\u7528\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605\u3002");
     const list = append2("ol", content2);
     list.className = "installSteps";
     for (const [title, detail] of [
       ["\u6253\u5F00\u4E0B\u8F7D\u7684\u538B\u7F29\u5305", "\u628A RunAWay \u62D6\u5230\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\uFF0C\u53CC\u51FB\u6253\u5F00\u3002"],
-      ["\u7B49\u52A9\u624B\u663E\u793A\u300C\u5DF2\u5C31\u7EEA\u300D", "\u53EA\u4F7F\u7528\u672C\u673A\u5DF2\u6709\u7684\u5B98\u65B9\u5BA2\u6237\u7AEF\uFF0C\u6CA1\u88C5\u7684\u4F1A\u8DF3\u8FC7\u3002"],
+      ["\u7B49\u52A9\u624B\u663E\u793A\u300C\u5DF2\u5C31\u7EEA\u300D", "RunAWay \u53EA\u4F7F\u7528\u8FD9\u53F0 Mac \u5DF2\u5B89\u88C5\u7684\u5DE5\u5177\uFF0C\u4E0D\u4F1A\u66FF\u4F60\u5B89\u88C5\u5176\u4ED6\u8F6F\u4EF6\u3002"],
       ["\u56DE\u5230\u8FD9\u91CC\u8FDE\u63A5", "\u9009\u62E9\u8C01\u6765\u603B\u7ED3\uFF0C\u518D\u767B\u5F55\u8FD8\u6CA1\u767B\u5F55\u7684\u8D26\u53F7\u3002"]
     ]) {
       const li = append2("li", list);
@@ -243,11 +243,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     link2.href = "./" + macBundle;
     link2.download = macBundle;
     link2.onclick = () => setTimeout(afterDownload, 0);
-    action2("\u5DF2\u5B89\u88C5\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => {
-      history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
-      selectHelper();
-      pair("desktop");
-    });
+    action2("\u5DF2\u5B89\u88C5\uFF0C\u76F4\u63A5\u8FDE\u63A5", connectMac);
     append2("p", notes, "\u9002\u7528\u4E8E Apple \u82AF\u7247 Mac" + (macBundle.startsWith("LOCAL-") ? " \xB7 \u4EC5\u672C\u673A\u9884\u89C8" : ""));
   }
   async function architecture() {
@@ -257,6 +253,15 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       return void 0;
     }
   }
+  function isMobile() {
+    return /Android|iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1;
+  }
+  function canConnect() {
+    return !isMobile() && !/Win/.test(navigator.platform);
+  }
+  function isMac() {
+    return /Mac/.test(navigator.platform) && !isMobile();
+  }
   async function setup() {
     if (desktop) return desktopSteps();
     try {
@@ -264,7 +269,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         return changeHelper("?mac=1");
     } catch {
     }
-    if (!/Mac/.test(navigator.platform) || navigator.maxTouchPoints > 1) return manual();
+    if (!isMac()) return manual(!cardFlow && !location.search);
     if (macBundle && location.search !== "?manual=1") {
       const g = generation, arch = await architecture();
       if (g !== generation) return;
@@ -277,36 +282,44 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
     if (paired) return launchMac(true);
     if (location.search === "?manual=1") return legacyOptions();
-    firstMac();
+    if (cardFlow) {
+      show("\u7528 Mac \u4E0A\u7684 RunAWay \u6574\u7406", "\u5982\u679C\u88C5\u8FC7 RunAWay\uFF0C\u8BF7\u5728\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u91CC\u6253\u5F00\u5B83\uFF0C\u518D\u56DE\u6765\u8FDE\u63A5\u3002\u8FDE\u63A5\u540E\u8FD8\u80FD\u68C0\u67E5\u4E00\u6B21\u804A\u5929\u5185\u5BB9\u3002");
+      action2("\u8FDE\u63A5\u8FD9\u53F0 Mac", connectMac);
+      action2("\u6539\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
+      return;
+    }
+    discussionIntro();
   }
-  function firstMac() {
-    show("\u5148\u6253\u5F00 RunAWay \u52A9\u624B", "\u5B83\u8BA9\u7F51\u9875\u7528\u4F60\u81EA\u5DF1\u7684\u8D26\u53F7\u63D0\u95EE\uFF0C\u5BC6\u7801\u4E0D\u7528\u4EA4\u7ED9 RunAWay\u3002");
-    append2("p", content2, "\u5728 Mac \u4E0A\u6309 \u2318 + \u7A7A\u683C\uFF0C\u8F93\u5165 RunAWay\uFF0C\u6309\u56DE\u8F66\u3002\u770B\u5230\u300C\u52A9\u624B\u5DF2\u5C31\u7EEA\u300D\u540E\uFF0C\u56DE\u5230\u8FD9\u91CC\u8FDE\u63A5\u3002");
-    action2("\u5DF2\u6253\u5F00\uFF0C\u8FDE\u63A5\u52A9\u624B", () => {
-      history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
-      selectHelper();
-      pair("desktop");
-    });
-    action2("\u627E\u4E0D\u5230 RunAWay\uFF1F", installMac);
+  function discussionIntro() {
+    show("\u770B\u770B\u5B83\u4EEC\u600E\u4E48\u8BA8\u8BBA", "\u8BFB\u4E66\u4F1A\u5B9A\u5728\u5468\u516D\u8FD8\u662F\u5468\u65E5\uFF1F\u4E24\u4E2A Agent \u9009\u4E86\u4E0D\u540C\u7684\u65E5\u5B50\u3002\u542C\u5B8C\u5BF9\u65B9\u7684\u7406\u7531\uFF0C\u8C01\u6539\u4E86\u4E3B\u610F\uFF1F");
+    action2("\u770B\u8BFB\u4E66\u4F1A\u793A\u4F8B", example);
+    if (isMac()) {
+      action2("\u8FDE\u63A5\u8FD9\u53F0 Mac", connectMac);
+      append2("p", notes, "Mac \u7248\u6682\u672A\u5F00\u653E\u4E0B\u8F7D\u3002\u5982\u679C\u4F60\u5DF2\u7ECF\u88C5\u597D RunAWay\uFF0C\u5728\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u91CC\u6253\u5F00\u5B83\uFF0C\u8FDE\u63A5\u540E\u5C31\u80FD\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\u63D0\u95EE\u3002");
+    } else {
+      if (canConnect()) action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => manual());
+      append2("p", notes, "\u770B\u793A\u4F8B\u4E0D\u7528\u767B\u5F55\u3002\u60F3\u95EE\u81EA\u5DF1\u7684\u95EE\u9898\uFF0C\u9700\u8981\u5728 Mac \u6216 Linux \u7535\u8111\u4E0A\u8FDE\u63A5 RunAWay\u3002");
+    }
   }
-  function installMac() {
-    show("\u8FD8\u6CA1\u88C5 RunAWay\uFF1F", "Mac \u52A9\u624B\u6682\u65F6\u8FD8\u4E0D\u80FD\u76F4\u63A5\u4E0B\u8F7D\u3002" + (cardFlow ? "\u4F60\u53EF\u4EE5\u7528\u5E73\u65F6\u7684\u804A\u5929\u7A97\u53E3\u6574\u7406\u504F\u597D\u3002" : "\u4F60\u53EF\u4EE5\u5148\u770B\u4E00\u4E2A\u4F8B\u5B50\uFF0C\u4E86\u89E3\u51E0\u4E2A\u52A9\u624B\u600E\u6837\u4E00\u8D77\u56DE\u7B54\u95EE\u9898\u3002"));
-    if (cardFlow) action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406\u504F\u597D", manualCard);
-    else action2("\u5148\u770B\u4E00\u4E2A\u4F8B\u5B50", example);
-    action2("\u9AD8\u7EA7\u8BBE\u7F6E", advancedMac);
+  function connectMac() {
+    history.replaceState(null, "", "./ask.html?mac=1" + (cardFlow ? "#card" : ""));
+    selectHelper();
+    pair("desktop");
   }
   function example() {
-    show("\u8BFB\u4E66\u4F1A\u5B9A\u5728\u54EA\u5929\uFF1F", "\u793A\u4F8B \xB7 \u4E0D\u4F1A\u53D1\u9001\u95EE\u9898\u6216\u4F7F\u7528\u4F60\u7684\u8BA2\u9605");
-    append2("p", content2, "\u5047\u8BBE\u4F60\u95EE\u300C\u5468\u516D\u6709 20 \u4EBA\u80FD\u6765\uFF0C\u5468\u65E5\u6709 16 \u4EBA\u80FD\u6765\uFF0C\u4F46\u5468\u516D\u53EA\u6709 12 \u4E2A\u5EA7\u4F4D\u3002\u600E\u4E48\u9009\uFF1F\u300D");
-    append2("h3", content2, "\u4E24\u4E2A\u52A9\u624B\u5206\u522B\u8003\u8651");
-    append2("p", content2, "\u4E00\u4E2A\u770B\u62A5\u540D\u4EBA\u6570\uFF0C\u5EFA\u8BAE\u5468\u516D\u3002\u53E6\u4E00\u4E2A\u770B\u5EA7\u4F4D\uFF0C\u63D0\u9192\u5927\u5BB6\u5468\u516D\u6709 8 \u4EBA\u5750\u4E0D\u4E0B\u3002");
-    append2("h3", content2, "\u8BA8\u8BBA\u540E\u7684\u5EFA\u8BAE");
-    append2("p", content2, "\u5982\u679C\u5468\u65E5\u80FD\u5750\u4E0B 16 \u4EBA\uFF0C\u5C31\u9009\u5468\u65E5\u3002\u867D\u7136\u5C11\u4E86 4 \u4EBA\u62A5\u540D\uFF0C\u4F46\u5B9E\u9645\u80FD\u591A\u6765 4 \u4EBA\u3002\u5982\u679C\u5468\u516D\u80FD\u6362\u5230 20 \u4EBA\u7684\u573A\u5730\uFF0C\u5C31\u6539\u9009\u5468\u516D\u3002");
-    action2("\u8FD4\u56DE\u8FDE\u63A5", firstMac);
-    action2("\u9AD8\u7EA7\u8BBE\u7F6E", advancedMac);
+    show("\u8BFB\u4E66\u4F1A\u5B9A\u5728\u54EA\u5929\uFF1F", "\u8FD9\u662F\u5199\u597D\u7684\u793A\u4F8B\uFF0C\u4E0D\u4F1A\u53D1\u9001\u95EE\u9898\uFF0C\u4E5F\u4E0D\u5360\u7528\u4F60\u7684\u8BA2\u9605\u989D\u5EA6\u3002");
+    append2("p", content2, "\u5468\u516D\u6709 20 \u4EBA\u62A5\u540D\uFF0C\u4F46\u53EA\u6709 12 \u4E2A\u5EA7\u4F4D\u3002\u5468\u65E5\u6709 16 \u4EBA\u62A5\u540D\uFF0C\u6B63\u597D\u5750\u6EE1\u3002");
+    append2("h3", content2, "\u5404\u81EA\u7684\u56DE\u7B54");
+    append2("p", content2, "\u7B2C\u4E00\u4F4D\u5EFA\u8BAE\u5468\u516D\uFF0C\u56E0\u4E3A\u60F3\u6765\u7684\u4EBA\u66F4\u591A\u3002\u7B2C\u4E8C\u4F4D\u9009\u5468\u65E5\uFF0C\u56E0\u4E3A\u5468\u516D\u6709 8 \u4EBA\u5750\u4E0D\u4E0B\u3002");
+    append2("h3", content2, "\u770B\u8FC7\u5BF9\u65B9\u7684\u7406\u7531\u540E");
+    append2("p", content2, "\u7B2C\u4E00\u4F4D\u6539\u9009\u5468\u65E5\uFF0C\u4F46\u63D0\u9192\u5927\u5BB6\uFF0C\u6362\u4E2A\u5927\u4E00\u70B9\u7684\u573A\u5730\u4E5F\u8BB8\u80FD\u8BA9\u66F4\u591A\u4EBA\u6765\u3002");
+    append2("h3", content2, "\u6700\u540E\u7684\u5EFA\u8BAE");
+    append2("p", content2, "\u5B9A\u5728\u5468\u65E5\u3002\u867D\u7136\u62A5\u540D\u7684\u4EBA\u5C11\u4E86 4 \u4E2A\uFF0C\u5B9E\u9645\u80FD\u6765\u7684\u4EBA\u5374\u591A\u4E86 4 \u4E2A\u3002\u5982\u679C\u5468\u516D\u80FD\u6362\u5230 20 \u4EBA\u7684\u573A\u5730\uFF0C\u5C31\u6539\u5230\u5468\u516D\u3002");
+    action2("\u8FD4\u56DE", discussionIntro);
+    if (isMac()) action2("\u9AD8\u7EA7\u8BBE\u7F6E", advancedMac);
   }
   function advancedMac() {
-    const g = show("\u7528 Mac \u7684\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u542F\u52A8\u52A9\u624B", "\u8FD9\u662F\u53E6\u4E00\u79CD\u8FDE\u63A5\u65B9\u5F0F\uFF0C\u4E0D\u9700\u8981\u5B89\u88C5 RunAWay \u5E94\u7528\u3002");
+    const g = show("\u7528\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u8FDE\u63A5 Mac", "\u5982\u679C\u6CA1\u6709\u5B89\u88C5 RunAWay \u5E94\u7528\uFF0C\u53EF\u4EE5\u7528 Mac \u81EA\u5E26\u7684\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u542F\u52A8\u8FDE\u63A5\u3002");
     append2("p", content2, "\u8FD9\u79CD\u65B9\u5F0F\u9002\u5408\u5DF2\u7ECF\u88C5\u597D Python\u3001Git \u548C\u5B98\u65B9\u547D\u4EE4\u884C\u5DE5\u5177\u7684\u7528\u6237\uFF0C\u9700\u8981\u5141\u8BB8\u5FEB\u6377\u6307\u4EE4\u8FD0\u884C\u811A\u672C\u3002\u5B83\u4E0D\u4F1A\u5E2E\u4F60\u5B89\u88C5\u8FD9\u4E9B\u5DE5\u5177\u3002");
     const link2 = append2("a", actions2, "\u4E0B\u8F7D Mac \u5FEB\u6377\u6307\u4EE4");
     link2.href = "./RunAWay.shortcut";
@@ -317,7 +330,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u5176\u4ED6\u8FDE\u63A5\u65B9\u5F0F", legacyOptions);
   }
   function launchMac(returning) {
-    const g = show(returning ? "\u542F\u52A8\u672C\u673A\u52A9\u624B" : "\u628A\u52A9\u624B\u52A0\u5230\u300C\u5FEB\u6377\u6307\u4EE4\u300D", returning ? "\u5DF2\u5728\u8FD0\u884C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u9996\u6B21\u542F\u52A8\u540E\u53EF\u5728 Mac \u83DC\u5355\u680F\u505C\u6B62\u3002" : "\u70B9 Chrome \u53F3\u4E0A\u89D2\u7684\u4E0B\u8F7D\u7BAD\u5934\uFF0C\u6253\u5F00\u521A\u4E0B\u8F7D\u7684 RunAWay\u3002");
+    const g = show(returning ? "\u542F\u52A8\u672C\u673A\u52A9\u624B" : "\u6DFB\u52A0 RunAWay \u5FEB\u6377\u6307\u4EE4", returning ? "\u5DF2\u5728\u8FD0\u884C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u9996\u6B21\u542F\u52A8\u540E\u53EF\u5728 Mac \u83DC\u5355\u680F\u505C\u6B62\u3002" : "\u70B9 Chrome \u53F3\u4E0A\u89D2\u7684\u4E0B\u8F7D\u7BAD\u5934\uFF0C\u6253\u5F00\u521A\u4E0B\u8F7D\u7684 RunAWay\u3002");
     if (!returning) append2("p", content2, "\u5728\u5F39\u51FA\u7684\u7A97\u53E3\u91CC\u67E5\u770B\u5185\u5BB9\uFF0C\u70B9\u300C\u6DFB\u52A0\u5FEB\u6377\u6307\u4EE4\u300D\u3002\u7136\u540E\u56DE\u5230\u8FD9\u91CC\uFF0C\u70B9\u300C\u542F\u52A8 RunAWay\u300D\u3002");
     const link2 = append2("a", actions2, "\u542F\u52A8 RunAWay");
     link2.href = "shortcuts://run-shortcut?name=RunAWay";
@@ -350,7 +363,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   function legacyOptions() {
     show("\u9009\u62E9\u8FDE\u63A5\u65B9\u5F0F", "\u5982\u679C\u672C\u673A\u52A9\u624B\u5DF2\u7ECF\u8FD0\u884C\uFF0C\u53EF\u4EE5\u76F4\u63A5\u8FDE\u63A5\u3002\u82E5\u4FDD\u7559\u811A\u672C\u505C\u7528\u8BBE\u7F6E\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u542F\u52A8\u3002");
     action2("\u52A9\u624B\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => pair());
-    action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", manual);
+    action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", () => manual());
   }
   function waitMac() {
     const g = show("\u7B49\u5F85\u672C\u673A\u52A9\u624B", "\u8BF7\u5728\u7CFB\u7EDF\u63D0\u793A\u4E2D\u786E\u8BA4\u8FD0\u884C\uFF0C\u518D\u56DE\u5230 Chrome\u3002\u5982\u6709\u63D0\u793A\uFF0C\u8BF7\u5141\u8BB8\u5B98\u7F51\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002");
@@ -358,8 +371,8 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     action2("\u5DF2\u542F\u52A8\uFF0C\u76F4\u63A5\u8FDE\u63A5", () => pair("mac"));
     action2("\u9047\u5230\u95EE\u9898", () => {
       show("\u52A9\u624B\u6CA1\u6709\u542F\u52A8\uFF1F", "\u5728\u300C\u5FEB\u6377\u6307\u4EE4\u300D\u4E2D\u67E5\u627E RunAWay\u3002\u82E5\u63D0\u793A\u811A\u672C\u5DF2\u505C\u7528\uFF0C\u76F8\u5173\u6743\u9650\u5728\u300C\u5FEB\u6377\u6307\u4EE4 \u2192 \u8BBE\u7F6E \u2192 \u9AD8\u7EA7\u300D\uFF0C\u4E5F\u53EF\u4EE5\u4FDD\u7559\u8BBE\u7F6E\u5E76\u6539\u7528\u624B\u52A8\u65B9\u5F0F\u3002");
-      action2("\u91CD\u65B0\u4E0B\u8F7D\u5FEB\u6377\u6307\u4EE4", installMac);
-      action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", manual);
+      action2("\u91CD\u65B0\u4E0B\u8F7D\u5FEB\u6377\u6307\u4EE4", advancedMac);
+      action2("\u624B\u52A8\u542F\u52A8\u52A9\u624B", () => manual());
     });
     let tries = 0;
     async function poll() {
@@ -387,17 +400,18 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
     poll();
   }
-  function manual() {
+  function manual(firstVisit = false) {
     let saved;
     try {
       saved = localStorage.getItem(fileKey);
     } catch {
     }
     if (/^[a-f0-9]{8}$/.test(saved ?? "")) return start(saved);
+    if (firstVisit) return discussionIntro();
     welcome();
   }
   function welcome() {
-    const g = show("\u8FDE\u63A5\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605", "\u8BA9 ChatGPT\u3001Claude \u548C Gemini \u4E00\u8D77\u56DE\u7B54\u3002\u7528\u91CF\u8BA1\u5165\u4F60\u7684\u8D26\u53F7\uFF0C\u65E0\u9700\u586B\u5199\u5BC6\u94A5\u3002");
+    const g = show("\u8FDE\u63A5\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605", "\u8FD9\u79CD\u8FDE\u63A5\u65B9\u5F0F\u9700\u8981\u7528\u5230\u7EC8\u7AEF\u3002\u63D0\u95EE\u4F1A\u4F7F\u7528\u4F60\u81EA\u5DF1\u7684\u8BA2\u9605\u989D\u5EA6\u3002");
     const suffix = crypto.randomUUID().slice(0, 8);
     append2("p", content2, "\u9996\u6B21\u4F7F\u7528\uFF0C\u628A\u52A9\u624B\u4FDD\u5B58\u5230\u300C\u4E0B\u8F7D\u300D\u6587\u4EF6\u5939\u3002\u6309\u94AE\u4F1A\u540C\u65F6\u590D\u5236\u8FD9\u884C\u542F\u52A8\u547D\u4EE4\u3002");
     append2("pre", content2, command(suffix)).className = "launch";
@@ -440,11 +454,11 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     const channel = crypto.randomUUID().replaceAll("-", "");
     const popup = window.open(base + "/#" + channel, "_blank");
     if (!popup) {
-      status2.textContent = "\u8BF7\u5141\u8BB8\u5B98\u7F51\u6253\u5F00\u672C\u673A\u786E\u8BA4\u9875\u3002";
+      status2.textContent = "\u6D4F\u89C8\u5668\u62E6\u4F4F\u4E86\u8FDE\u63A5\u7A97\u53E3\u3002\u8BF7\u5141\u8BB8\u672C\u7AD9\u6253\u5F00\u5F39\u51FA\u5F0F\u7A97\u53E3\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002";
       return;
     }
     leave();
-    status2.textContent = "\u8BF7\u5728\u65B0\u7A97\u53E3\u786E\u8BA4\u4F7F\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\u3002\u5982 Chrome \u8BE2\u95EE\uFF0C\u8BF7\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\u3002\u82E5\u65E0\u6CD5\u6253\u5F00\uFF0C\u8BF7\u5148\u542F\u52A8\u52A9\u624B\u3002";
+    status2.textContent = "\u8BF7\u5728\u65B0\u7A97\u53E3\u9009\u62E9\u8D26\u53F7\u5E76\u5141\u8BB8\u8FDE\u63A5\u3002\u5982\u679C Chrome \u8BE2\u95EE\u662F\u5426\u5141\u8BB8\u8BBF\u95EE\u672C\u5730\u7F51\u7EDC\uFF0C\u8BF7\u70B9\u300C\u5141\u8BB8\u300D\u3002";
     function receive2(e) {
       if (e.origin !== base || e.source !== popup || e.data?.channel !== channel) return;
       if (e.data.type === "ready-v2") popup.postMessage({ type: "pair", channel }, base);
@@ -478,8 +492,8 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   async function open() {
     selectHelper();
     if (window.top !== window.self || location.origin !== "https://zichengxu.com") {
-      show("\u8BF7\u6253\u5F00\u5B98\u7F51", "\u672C\u673A\u8BA2\u9605\u53EA\u5411\u5B98\u7F51\u7684\u72EC\u7ACB\u6807\u7B7E\u9875\u5F00\u653E\u3002");
-      const link2 = append2("a", actions2, "\u5728\u5B98\u7F51\u95EE\u4E00\u5708");
+      show("\u8BF7\u6253\u5F00\u5B98\u7F51", "\u8BF7\u5728\u65B0\u6807\u7B7E\u9875\u91CC\u6253\u5F00 RunAWay \u5B98\u7F51\uFF0C\u518D\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\u3002");
+      const link2 = append2("a", actions2, "\u6253\u5F00\u5B98\u7F51");
       link2.href = "https://zichengxu.com/runaway/ask.html";
       link2.target = "_blank";
       link2.rel = "noopener noreferrer";
@@ -495,18 +509,18 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       partial = state.partialCouncil === true;
       if (cardFlow) {
         if (state.job.stage && !state.job.done) {
-          show("\u672C\u673A\u52A9\u624B\u6B63\u5728\u5DE5\u4F5C", "\u7B49\u5F53\u524D\u4EFB\u52A1\u7ED3\u675F\u540E\u518D\u63D0\u70BC\uFF0C\u672A\u53D1\u9001\u65B0\u8BF7\u6C42\u3002");
+          show("\u672C\u673A\u52A9\u624B\u6B63\u5728\u5DE5\u4F5C", "\u8BF7\u7B49\u4E0A\u4E2A\u95EE\u9898\u5904\u7406\u5B8C\u518D\u8BD5\u3002\u8FD9\u6BB5\u804A\u5929\u8FD8\u6CA1\u6709\u53D1\u9001\u3002");
           action2("\u91CD\u65B0\u68C0\u67E5", open);
-          action2("\u624B\u52A8\u505A\u5361", manualCard);
+          action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
           return;
         }
         if (cardVersion !== 1) {
-          show("\u672C\u673A\u52A9\u624B\u9700\u8981\u66F4\u65B0", "\u5F53\u524D\u7248\u672C\u53EA\u80FD\u8BA8\u8BBA\u3002\u8BF7\u9000\u51FA\u65E7\u7248\u5E76\u6253\u5F00\u65B0\u7248\u52A9\u624B\uFF0C\u6216\u624B\u52A8\u505A\u5361\u3002");
+          show("\u672C\u673A\u52A9\u624B\u9700\u8981\u66F4\u65B0", "\u5F53\u524D\u7248\u672C\u53EA\u80FD\u8BA8\u8BBA\u95EE\u9898\u3002\u53EF\u4EE5\u6362\u7528\u65B0\u7248 RunAWay\uFF0C\u6216\u76F4\u63A5\u5728\u804A\u5929\u7A97\u53E3\u6574\u7406\u504F\u597D\u3002");
           action2("\u91CD\u65B0\u8FDE\u63A5", () => {
             sessionStorage.removeItem(id);
             return setup();
           });
-          action2("\u624B\u52A8\u505A\u5361", manualCard);
+          action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
           return;
         }
         return accounts(state.seq);
@@ -518,20 +532,20 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
   }
   async function accounts(seq) {
-    const g = show("\u68C0\u67E5\u8BA2\u9605\u767B\u5F55", "\u6B63\u5728\u8BFB\u53D6\u672C\u673A\u5BA2\u6237\u7AEF\u7684\u767B\u5F55\u72B6\u6001\u3002");
+    const g = show("\u68C0\u67E5\u767B\u5F55\u72B6\u6001", "\u6B63\u5728\u67E5\u770B\u8FD9\u53F0\u7535\u8111\u4E0A\u6709\u54EA\u4E9B\u8D26\u53F7\u53EF\u4EE5\u7528\u3002");
     try {
       const poll = async () => {
         const { states, secretary, login, failedLogin } = await request2("accounts");
         if (g !== generation) return;
         const installed = Object.keys(names).filter((k) => !partial || states[k] !== "missing");
         if (partial && !installed.includes(secretary)) {
-          show("\u8FD9\u4F4D\u79D8\u4E66\u6682\u4E0D\u53EF\u7528", "\u8BF7\u6362\u7528\u672C\u673A\u5DF2\u6709\u7684\u5BA2\u6237\u7AEF\uFF0C\u4E5F\u53EF\u4EE5\u624B\u52A8\u505A\u5361\u3002");
-          action2("\u91CD\u9009\u79D8\u4E66", async () => {
+          show("\u6682\u65F6\u65E0\u6CD5\u8FDE\u63A5 " + names[secretary], "\u53EF\u4EE5\u6362\u4E00\u4E2A\u5DF2\u767B\u5F55\u7684 Agent\uFF0C\u6216\u7528\u5E73\u65F6\u7684\u804A\u5929\u7A97\u53E3\u6574\u7406\u504F\u597D\u3002");
+          action2("\u6362\u4E2A Agent", async () => {
             await request2("disconnect");
             sessionStorage.removeItem(id);
             setup();
           });
-          action2("\u624B\u52A8\u505A\u5361", cardFlow ? manualCard : () => {
+          action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", cardFlow ? manualCard : () => {
             location.hash = "card";
           });
           return;
@@ -543,7 +557,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         actions2.replaceChildren();
         notes.replaceChildren();
         providers(states);
-        document.getElementById("hint").textContent = "\u7528\u81EA\u5DF1\u7684\u8BA2\u9605\u767B\u5F55\uFF0C\u65E0\u9700 API key\u3002";
+        document.getElementById("hint").textContent = "\u9700\u8981\u767B\u5F55\u65F6\uFF0C\u8BF7\u5728\u5BF9\u5E94\u670D\u52A1\u7684\u5B98\u7F51\u64CD\u4F5C\u3002\u8FD9\u91CC\u4E0D\u4F1A\u8981\u6C42\u4F60\u8F93\u5165\u5BC6\u7801\u3002";
         if (login) {
           status2.textContent = "\u8BF7\u5728 " + names[login] + " \u7684\u5B98\u65B9\u7A97\u53E3\u5B8C\u6210\u767B\u5F55\u3002\u5B8C\u6210\u540E\u4F1A\u81EA\u52A8\u68C0\u67E5\u3002";
           action2("\u68C0\u67E5\u767B\u5F55", () => accounts(seq));
@@ -617,26 +631,27 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     }
     if (valid(sessionStorage.getItem(id))) return open();
     if (desktop) {
-      show("\u5148\u6253\u5F00 RunAWay \u52A9\u624B", "\u5728 Mac \u4E0A\u6309 \u2318 + \u7A7A\u683C\uFF0C\u8F93\u5165 RunAWay\uFF0C\u6309\u56DE\u8F66\u3002\u8FDE\u63A5\u540E\u4F60\u53EF\u4EE5\u5148\u68C0\u67E5\u5BF9\u8BDD\uFF0C\u518D\u53D1\u9001\u7ED9\u9009\u597D\u7684\u52A9\u624B\u3002");
+      show("\u7528\u8FD9\u53F0 Mac \u6574\u7406\u804A\u5929\u8BB0\u5F55", "\u5728\u300C\u5E94\u7528\u7A0B\u5E8F\u300D\u91CC\u53CC\u51FB RunAWay\uFF0C\u518D\u56DE\u5230\u8FD9\u91CC\u70B9\u300C\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111\u300D\u3002\u8FDE\u63A5\u65F6\u4E0D\u4F1A\u53D1\u9001\u804A\u5929\u8BB0\u5F55\u3002");
       action2("\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", () => pair("desktop"));
-      action2("\u624B\u52A8\u505A\u5361", manualCard);
+      action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
       return;
     }
-    show("\u4ECE\u5BF9\u8BDD\u91CC\u627E\u51FA\u4F60\u7684\u504F\u597D", "\u8FDE\u63A5\u81EA\u5DF1\u7684\u8D26\u53F7\uFF0C\u8BA9\u4F60\u9009\u7684\u52A9\u624B\u6765\u6574\u7406\u3002\u4F60\u4E5F\u53EF\u4EE5\u81EA\u5DF1\u590D\u5236\u5230\u804A\u5929\u7A97\u53E3\u3002");
+    if (!canConnect()) return manualCard();
+    show("\u600E\u4E48\u6574\u7406\u8FD9\u6BB5\u5BF9\u8BDD\uFF1F", "\u53EF\u4EE5\u628A\u4E0B\u9762\u7684\u5185\u5BB9\u590D\u5236\u5230 ChatGPT \u6216 Claude\uFF0C\u518D\u628A\u56DE\u590D\u8D34\u56DE\u6765\u3002\u88C5\u8FC7 RunAWay \u7684\u8BDD\uFF0C\u4E5F\u53EF\u4EE5\u81EA\u52A8\u6574\u7406\u3002");
     append2("pre", content2, flow.excerpt).className = "excerpt";
-    action2("\u8FDE\u63A5\u8BA2\u9605\u81EA\u52A8\u63D0\u70BC", setup);
-    action2("\u624B\u52A8\u505A\u5361", manualCard);
+    action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
+    action2(isMac() ? "\u7528\u5DF2\u5B89\u88C5\u7684 RunAWay \u6574\u7406" : "\u8FDE\u63A5\u8FD9\u53F0\u7535\u8111", setup);
   }
   function confirmCard(seq, secretary) {
     const flow = cardFlow;
-    const g = show("\u7528 " + names[secretary] + " \u63D0\u70BC\u77ED\u5361", "\u4E0B\u65B9\u5BF9\u8BDD\u53EA\u53D1\u7ED9\u8FD9\u4F4D\u79D8\u4E66\uFF0C\u4F7F\u7528 1 \u6B21\u8BA2\u9605\u3002\u8BF7\u5148\u79FB\u9664\u654F\u611F\u4FE1\u606F\u3002");
+    const g = show("\u8BA9 " + names[secretary] + " \u6574\u7406\u504F\u597D", "\u786E\u8BA4\u540E\uFF0C\u4E0B\u9762\u7684\u804A\u5929\u8BB0\u5F55\u53EA\u4F1A\u53D1\u7ED9 " + names[secretary] + "\uFF0C\u4F1A\u7528\u6389\u4E00\u6B21\u8BA2\u9605\u989D\u5EA6\u3002\u53D1\u9001\u524D\u8BF7\u5220\u6389\u654F\u611F\u4FE1\u606F\u3002");
     if (catalog?.[secretary]) modelPicker(content2, secretary, names[secretary], catalog[secretary]);
     append2("pre", content2, flow.excerpt).className = "excerpt";
-    action2("\u81EA\u52A8\u63D0\u70BC", async () => {
+    action2("\u53D1\u9001\u5E76\u6574\u7406", async () => {
       if (g !== generation) return;
       actions2.replaceChildren();
       content2.querySelector(".modelPicker")?.setAttribute("disabled", "");
-      status2.textContent = "\u79D8\u4E66\u6B63\u5728\u63D0\u70BC\uFF0C\u8BF7\u4FDD\u7559\u672C\u9875\u3002\u4E0D\u4F1A\u81EA\u52A8\u91CD\u8BD5\u3002";
+      status2.textContent = "\u6B63\u5728\u6574\u7406\u4F60\u7684\u8981\u6C42\u3002\u8BF7\u5148\u4E0D\u8981\u5173\u95ED\u8FD9\u4E2A\u9875\u9762\u3002";
       try {
         const { answer } = await request2("extract", { seq: seq + 1, prompt: flow.prompt, secretary, ...modelPayload(catalog, [secretary]) });
         if (g !== generation) return;
@@ -650,19 +665,19 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         } });
       } catch (e) {
         if (g !== generation) return;
-        show("\u77ED\u5361\u672A\u542F\u7528", "\u672A\u66FF\u6362\u5DF2\u6709\u77ED\u5361\uFF0C\u4E5F\u6CA1\u6709\u81EA\u52A8\u91CD\u8BD5\u3002");
+        show("\u77ED\u5361\u672A\u542F\u7528", "\u4E4B\u524D\u4FDD\u5B58\u7684\u504F\u597D\u6CA1\u6709\u53D8\u3002\u7F51\u9875\u6CA1\u6709\u81EA\u52A8\u91CD\u8BD5\u3002");
         status2.textContent = e.name === "Error" ? e.message : "\u6CA1\u6709\u6536\u5230\u5B8C\u6574\u56DE\u590D\uFF0C\u8BF7\u68C0\u67E5\u672C\u673A\u8FDE\u63A5\u3002";
         action2("\u8FD4\u56DE\u5BF9\u8BDD", flow.back);
-        action2("\u624B\u52A8\u505A\u5361", manualCard);
+        action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
       }
     });
-    action2("\u624B\u52A8\u505A\u5361", manualCard);
+    action2("\u7528\u804A\u5929\u7A97\u53E3\u6574\u7406", manualCard);
   }
   function manageCard(seq, states, secretary) {
     show("\u6211\u7684\u77ED\u5361", "\u53EA\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u4E2D\u4FDD\u5B58\u3002\u5220\u9664\u540E\uFF0C\u540E\u7EED\u63D0\u95EE\u4E0D\u518D\u5E26\u4E0A\u8FD9\u5F20\u5361\u3002");
     const card = savedCard();
     if (card) {
-      append2("p", content2, "\u7ED1\u5B9A\u79D8\u4E66 \xB7 " + names[card.secretary]);
+      append2("p", content2, "\u8FD9\u4EFD\u8BF4\u660E\u53EA\u4F1A\u4EA4\u7ED9 " + names[card.secretary]);
       append2("pre", content2, card.text);
       action2("\u5220\u9664\u77ED\u5361", () => {
         forgetCard();
@@ -671,7 +686,7 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       const replace = append2("a", notes, "\u6362\u4E00\u5F20\u5361");
       replace.href = "#card";
       replace.className = "manage";
-    } else action2("\u4ECE\u5BF9\u8BDD\u505A\u77ED\u5361", () => {
+    } else action2("\u4ECE\u804A\u5929\u8BB0\u5F55\u6574\u7406\u504F\u597D", () => {
       location.hash = "card";
     });
     action2("\u8FD4\u56DE\u63D0\u95EE", () => compose(seq, states, secretary));
@@ -680,9 +695,9 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
     const participants = Object.keys(names).filter((k) => states[k] === "ready");
     if (participants.length < 2) {
       const others = Object.keys(names).filter((k) => k !== secretary).map((k) => names[k]).join(" \u6216 ");
-      show("\u76EE\u524D\u53EA\u8FDE\u4E0A\u4E86 " + names[secretary], "\u8981\u8BA9\u591A\u4E2A\u52A9\u624B\u4E00\u8D77\u56DE\u7B54\uFF0C\u8FD8\u9700\u8981\u8FDE\u63A5 " + others + "\u3002");
-      append2("p", content2, "\u4F60\u73B0\u5728\u5C31\u53EF\u4EE5\u8BA9 " + names[secretary] + " \u4ECE\u65E7\u5BF9\u8BDD\u4E2D\u6574\u7406\u51FA\u4F60\u7684\u504F\u597D\uFF0C\u5E26\u5230\u4E0B\u4E00\u6B21\u804A\u5929\u3002");
-      action2("\u4ECE\u65E7\u5BF9\u8BDD\u63D0\u70BC\u504F\u597D", () => {
+      show("\u5DF2\u8FDE\u63A5 " + names[secretary], "\u8981\u8BA9\u5B83\u4EEC\u4E92\u76F8\u8BA8\u8BBA\uFF0C\u8FD8\u9700\u8981\u8FDE\u63A5 " + others + "\u3002");
+      append2("p", content2, "\u4F60\u4E5F\u53EF\u4EE5\u5148\u8BA9 " + names[secretary] + " \u628A\u4F60\u5728\u804A\u5929\u91CC\u63D0\u8FC7\u7684\u8981\u6C42\u6574\u7406\u6210\u4E00\u6BB5\u8BDD\u3002");
+      action2("\u4ECE\u804A\u5929\u8BB0\u5F55\u6574\u7406\u504F\u597D", () => {
         location.hash = "card";
       });
       action2("\u7BA1\u7406\u8FDE\u63A5", () => {
@@ -691,22 +706,22 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
       return;
     }
     const count = participants.length, group = participants.map((k) => names[k]).join("\u3001");
-    const g = show("\u95EE\u4E00\u5708", group + "\u5404\u81EA\u56DE\u7B54\uFF0C\u518D\u4E92\u8BFB\u5E76\u56DE\u5E94\u3002\u6700\u540E\u7531 " + names[secretary] + " \u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002");
+    const g = show("\u4F60\u60F3\u95EE\u4EC0\u4E48\uFF1F", group + " \u4F1A\u5206\u522B\u56DE\u7B54\uFF0C\u518D\u770B\u8FC7\u5F7C\u6B64\u7684\u7B54\u6848\u8865\u5145\u610F\u89C1\u3002\u6700\u540E\u7531 " + names[secretary] + " \u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002");
     providers(states, true);
     if (!catalog) append2("p", content2, "\u5F53\u524D\u52A9\u624B\u4F7F\u7528\u9ED8\u8BA4\u6A21\u578B\u3002\u66F4\u65B0\u52A9\u624B\u540E\u53EF\u4EE5\u9009\u62E9\u6A21\u578B\u548C\u63A8\u7406\u5F3A\u5EA6\uFF0C\u4E5F\u80FD\u5355\u72EC\u91CD\u8BD5\u603B\u7ED3\u3002");
     const saved = savedCard();
     const card = cardVersion === 1 && saved?.secretary === secretary ? saved : null;
     if (card) {
-      append2("p", content2, "\u5DF2\u542F\u7528\u77ED\u5361 \xB7 \u4EC5\u5728\u603B\u7ED3\u65F6\u628A\u6574\u5F20\u5361\u53D1\u7ED9 " + names[secretary] + "\uFF0C\u6309\u95EE\u9898\u9009\u7528\u76F8\u5173\u504F\u597D\u3002");
+      append2("p", content2, "\u603B\u7ED3\u65F6\uFF0C\u53EA\u6709 " + names[secretary] + " \u4F1A\u6536\u5230\u4F60\u7684\u504F\u597D\u5361\uFF0C\u4F9B\u56DE\u7B54\u65F6\u53C2\u8003\u3002");
     } else if (saved) {
-      append2("p", content2, cardVersion !== 1 ? "\u52A9\u624B\u9700\u66F4\u65B0\uFF0C\u6682\u4E0D\u5E26\u5361\u3002" : "\u8FD9\u5F20\u5361\u4EC5\u4F9B " + names[saved.secretary] + " \u4F7F\u7528\uFF0C\u672C\u6B21\u4E0D\u5E26\u5361\u3002");
+      append2("p", content2, cardVersion !== 1 ? "\u8BF7\u5148\u66F4\u65B0 RunAWay\u3002\u672C\u6B21\u56DE\u7B54\u4E0D\u4F1A\u4F7F\u7528\u4F60\u7684\u504F\u597D\u3002" : "\u8FD9\u5F20\u5361\u4EC5\u4F9B " + names[saved.secretary] + " \u4F7F\u7528\u3002\u672C\u6B21\u56DE\u7B54\u4E0D\u4F1A\u4F7F\u7528\u4F60\u7684\u504F\u597D\u3002");
     }
     const field = textarea2("\u8F93\u5165\u4F60\u7684\u95EE\u9898", draft2);
     field.oninput = () => {
       draft2 = field.value;
     };
     field.focus({ preventScroll: true });
-    append2("p", notes, "\u6BCF\u4E2A\u52A9\u624B\u90FD\u4F1A\u770B\u5230\u95EE\u9898\u548C\u5176\u4ED6\u52A9\u624B\u7684\u56DE\u7B54\u3002" + names[secretary] + " \u8FD8\u4F1A\u770B\u5230\u540E\u7EED\u8BA8\u8BBA\u3002\u6BCF\u6B21\u63D0\u95EE\u6700\u591A\u4F7F\u7528 " + (count * 2 + 1) + " \u6B21\u8BA2\u9605\u989D\u5EA6\u3002");
+    append2("p", notes, "\u5927\u5BB6\u90FD\u4F1A\u770B\u5230\u4F60\u7684\u95EE\u9898\u548C\u7B2C\u4E00\u8F6E\u56DE\u7B54\u3002" + names[secretary] + " \u8FD8\u4F1A\u770B\u5230\u5927\u5BB6\u7684\u8865\u5145\u610F\u89C1\u3002\u6BCF\u6B21\u63D0\u95EE\u6700\u591A\u4F7F\u7528 " + (count * 2 + 1) + " \u6B21\u8BA2\u9605\u989D\u5EA6\u3002");
     const settings = append2("a", notes, "\u7BA1\u7406\u8FDE\u63A5");
     settings.href = "#accounts";
     settings.className = "manage";
@@ -733,9 +748,9 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
         if (g === generation) failed(e);
       }
     }
-    action2("\u95EE\u4E00\u5708", () => submit(Boolean(card)));
-    if (card) action2("\u8FD9\u6B21\u4E0D\u5E26\u5361", () => submit(false));
-    else if (!saved && cardVersion === 1) action2("\u4ECE\u65E7\u5BF9\u8BDD\u63D0\u70BC\u504F\u597D", () => {
+    action2("\u53D1\u9001\u95EE\u9898", () => submit(Boolean(card)));
+    if (card) action2("\u4E0D\u5E26\u504F\u597D\u53D1\u9001", () => submit(false));
+    else if (!saved && cardVersion === 1) action2("\u4ECE\u804A\u5929\u8BB0\u5F55\u6574\u7406\u504F\u597D", () => {
       location.hash = "card";
     });
     if (saved) {
@@ -751,13 +766,13 @@ function createAsk({ screen: screen2, append: append2, action: action2, textarea
   function result2({ job, seq, secretary }) {
     const retry = job.failed && job.canRetry;
     const g = show(
-      retry ? "\u53EA\u5DEE\u6700\u540E\u7684\u603B\u7ED3" : job.conclusion ? "\u79D8\u4E66\u7ED3\u8BBA" : job.failed ? "\u8BA8\u8BBA\u672A\u5B8C\u6210" : "\u95EE\u4E00\u5708",
-      retry ? "\u5DF2\u4FDD\u7559\u5168\u90E8\u521D\u7B54\u548C\u56DE\u5E94\u3002\u91CD\u8BD5\u53EA\u8C03\u7528 " + names[secretary] + " \u4E00\u6B21\u3002" : names[secretary] + " \u603B\u7ED3 \xB7 " + job.stage
+      retry ? "\u53EA\u5DEE\u6700\u540E\u7684\u603B\u7ED3" : job.conclusion ? "\u8BA8\u8BBA\u7ED3\u679C" : job.failed ? "\u8BA8\u8BBA\u672A\u5B8C\u6210" : "\u6B63\u5728\u8BA8\u8BBA",
+      retry ? "\u524D\u4E24\u8F6E\u7684\u56DE\u7B54\u90FD\u8FD8\u5728\u3002\u70B9\u300C\u53EA\u91CD\u65B0\u603B\u7ED3\u300D\uFF0C\u53EA\u4F1A\u518D\u8BF7 " + names[secretary] + " \u603B\u7ED3\u4E00\u6B21\u3002" : names[secretary] + " \u603B\u7ED3 \xB7 " + job.stage
     );
     if (retry) append2("p", notes, job.stage);
-    if (job.personalized && job.conclusion) append2("p", notes, "\u5DF2\u5411\u79D8\u4E66\u63D0\u4F9B\u77ED\u5361\u3002\u662F\u5426\u91C7\u7528\u53D6\u51B3\u4E8E\u95EE\u9898\u3002");
+    if (job.personalized && job.conclusion) append2("p", notes, "\u5DF2\u628A\u504F\u597D\u8BF4\u660E\u4EA4\u7ED9 " + names[secretary] + " \u53C2\u8003\u3002");
     for (const line of job.conclusion ?? []) append2("p", content2, line).className = "conclusion";
-    for (const [field, label] of [["answers", "\u72EC\u7ACB\u56DE\u7B54"], ["replies", "\u56DE\u5E94\u5206\u6B67"]]) {
+    for (const [field, label] of [["answers", "\u5404\u81EA\u7684\u56DE\u7B54"], ["replies", "\u770B\u8FC7\u5176\u4ED6\u56DE\u7B54\u540E"]]) {
       if (!job[field]) continue;
       const details = append2("details", content2);
       append2("summary", details, label);
@@ -2793,14 +2808,16 @@ function code(text2) {
 }
 function source() {
   activation = null;
-  screen("\u8D34\u4E00\u6BB5\u4F60\u548C\u52A9\u624B\u7684\u5BF9\u8BDD", "\u6311\u4E00\u6BB5\u4F60\u7EA0\u6B63\u8FC7\u52A9\u624B\u7684\u5BF9\u8BDD\uFF0C\u628A\u4F60\u5728\u610F\u7684\u4E8B\u505A\u6210\u77ED\u5361\uFF0C\u5E26\u53BB\u4E0B\u4E00\u4E2A\u804A\u5929\u3002\u786E\u8BA4\u53D1\u9001\u524D\uFF0C\u6750\u6599\u7559\u5728\u672C\u9875\u3002", true);
-  const field = textarea("\u5728\u8FD9\u91CC\u7C98\u8D34\u5BF9\u8BDD", draft);
+  screen("\u7C98\u8D34\u4E00\u6BB5\u804A\u5929\u8BB0\u5F55", "\u627E\u4E00\u6BB5\u4F60\u63D0\u8FC7\u8981\u6C42\u7684\u5BF9\u8BDD\uFF0C\u6BD4\u5982\u300C\u56DE\u7B54\u77ED\u4E00\u70B9\uFF0C\u5148\u7ED9\u7ED3\u8BBA\u300D\u3002\u6211\u4EEC\u4F1A\u628A\u4F60\u7684\u8981\u6C42\u6574\u7406\u6210\u4E00\u6BB5\u8BDD\uFF0C\u4E0B\u6B21\u5F00\u65B0\u804A\u5929\u65F6\u76F4\u63A5\u7C98\u8D34\u5C31\u884C\u3002", true);
+  append("p", byId("notes"), "\u8FD9\u4E00\u6B65\u4E0D\u4F1A\u53D1\u9001\u804A\u5929\u8BB0\u5F55\u3002\u8BF7\u5148\u5220\u6389\u4E0D\u60F3\u5206\u4EAB\u7684\u5185\u5BB9\u3002");
+  const field = textarea("\u7C98\u8D34\u804A\u5929\u8BB0\u5F55", draft);
+  field.placeholder = "\u628A\u4F60\u8BF4\u7684\u8BDD\u548C\u5BF9\u65B9\u7684\u56DE\u590D\u4E00\u8D77\u7C98\u8D34\u5230\u8FD9\u91CC";
   const file = document.createElement("input");
   file.type = "file";
   file.hidden = true;
   file.accept = ".zip,.json,.jsonl,.md,.txt";
   content.append(file);
-  const next = action(draft.trim() ? "\u7528\u8FD9\u6BB5\u5BF9\u8BDD" : "\u6216\u4ECE\u6587\u4EF6\u5BFC\u5165", () => {
+  const next = action(draft.trim() ? "\u7528\u8FD9\u6BB5\u5BF9\u8BDD" : "\u9009\u62E9\u804A\u5929\u8BB0\u5F55\u6587\u4EF6", () => {
     if (draft.trim()) {
       recordVisit("source");
       return intake(draft);
@@ -2811,7 +2828,7 @@ function source() {
     draft = field.value;
     if (draft.trim()) recordVisit("input");
     if (clip?.plain !== draft) clip = null;
-    next.textContent = draft.trim() ? "\u7528\u8FD9\u6BB5\u5BF9\u8BDD" : "\u6216\u4ECE\u6587\u4EF6\u5BFC\u5165";
+    next.textContent = draft.trim() ? "\u7528\u8FD9\u6BB5\u5BF9\u8BDD" : "\u9009\u62E9\u804A\u5929\u8BB0\u5F55\u6587\u4EF6";
     status.textContent = "";
   };
   field.onpaste = (e) => {
@@ -2846,14 +2863,14 @@ function source() {
   };
 }
 function chooseChat(chats) {
-  if (!chats.length) throw Error("\u6587\u4EF6\u91CC\u6CA1\u6709\u53EF\u7528\u7684\u6587\u5B57\u5BF9\u8BDD\u3002");
+  if (!chats.length) throw Error("\u6CA1\u627E\u5230\u804A\u5929\u6587\u5B57\u3002\u8BD5\u8BD5\u76F4\u63A5\u590D\u5236\u7C98\u8D34\u3002");
   function take(chat) {
     const turns = chat.read();
     if (chat.review) return reviewBlocks(turns);
     fromTurns(turns);
   }
   if (chats.length === 1) return take(chats[0]);
-  screen("\u60F3\u5E26\u8D70\u54EA\u6BB5\u5BF9\u8BDD\uFF1F", "\u53EA\u4F7F\u7528\u4F60\u9009\u4E2D\u7684\u8FD9\u4E00\u6BB5\u3002");
+  screen("\u9009\u62E9\u4E00\u6BB5\u804A\u5929\u8BB0\u5F55", "\u6587\u4EF6\u91CC\u6709\u591A\u6BB5\u804A\u5929\u3002\u53EA\u4F1A\u7528\u4F60\u9009\u4E2D\u7684\u8FD9\u4E00\u6BB5\u3002");
   const select = chooser("\u9009\u62E9\u4E00\u6BB5\u5BF9\u8BDD", chats.map((chat, i) => [String(i), chat.title]));
   action("\u7528\u8FD9\u6BB5\u5BF9\u8BDD", () => take(chats[Number(select.value)]));
 }
@@ -2863,7 +2880,7 @@ function fromTurns(turns) {
     draft = turns.map((t) => (t.role === "user" ? "\u7528\u6237\uFF1A" : "\u52A9\u624B\uFF1A") + t.text).join("\n");
     clip = null;
     source();
-    status.textContent = "\u8FD9\u6BB5\u592A\u957F\u4E86\u3002\u8BF7\u5728\u6846\u5185\u53EA\u7559\u60F3\u63D0\u70BC\u7684\u7247\u6BB5\u3002";
+    status.textContent = "\u6587\u5B57\u592A\u591A\u4E86\u3002\u7559\u4E0B\u4F60\u63D0\u8981\u6C42\u7684\u90A3\u51E0\u53E5\u548C\u5BF9\u65B9\u7684\u56DE\u590D\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002";
     return;
   }
   prepare(raw);
@@ -2874,7 +2891,7 @@ function reviewBlocks(turns) {
   function step() {
     while (i < turns.length && turns[i].role === "user") accepted.push(turns[i++]);
     if (i === turns.length) return fromTurns(accepted);
-    screen("\u8FD9\u6BB5\u662F\u52A9\u624B\u8BF4\u7684\u5417\uFF1F", "\u6587\u5B57\u5BFC\u51FA\u6709\u65F6\u6DF7\u5165\u5DE5\u5177\u63D0\u793A\u3002\u53EA\u4FDD\u7559\u5BF9\u8BDD\u539F\u6587\u3002");
+    screen("\u8FD9\u662F Agent \u7684\u56DE\u590D\u5417\uFF1F", "\u5982\u679C\u662F\u7CFB\u7EDF\u63D0\u793A\u6216\u8FD0\u884C\u8BB0\u5F55\uFF0C\u53EF\u4EE5\u8DF3\u8FC7\u3002");
     code(turns[i].text);
     action("\u662F\uFF0C\u4FDD\u7559", () => {
       accepted.push(turns[i++]);
@@ -2896,13 +2913,13 @@ function labelParts(raw) {
   const roles = [];
   function step() {
     if (roles.length === parts.length) return fromTurns(groupParagraphs(parts, roles));
-    screen("\u8FD9\u6BB5\u662F\u8C01\u8BF4\u7684\uFF1F", "\u539F\u6587\u6CA1\u6709\u6807\u51FA\u8BF4\u8BDD\u4EBA\u3002\u76F8\u90BB\u6BB5\u843D\u9009\u540C\u4E00\u4E2A\u4EBA\uFF0C\u4F1A\u4FDD\u7559\u539F\u6765\u7684\u5206\u6BB5\u3002");
+    screen("\u8FD9\u6BB5\u662F\u8C01\u8BF4\u7684\uFF1F", "\u8FD9\u6BB5\u804A\u5929\u6CA1\u6709\u6807\u660E\u8C01\u5728\u8BF4\u8BDD\u3002\u8BF7\u6309\u539F\u6765\u7684\u987A\u5E8F\uFF0C\u9010\u6BB5\u9009\u4E00\u4E0B\u3002");
     code(parts[roles.length].text);
     action("\u6211\u8BF4\u7684", () => {
       roles.push("user");
       step();
     });
-    action("\u52A9\u624B\u8BF4\u7684", () => {
+    action("Agent \u8BF4\u7684", () => {
       roles.push("assistant");
       step();
     });
@@ -2938,9 +2955,9 @@ function prepare(raw) {
   const labels2 = { user: "\u6211", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
   const excerpt = session.prepared.sources.sources.map((s) => labels2[s.role] + "\uFF1A" + s.text).join("\n\n");
   function manual() {
-    screen("\u7528\u54EA\u4E2A\u804A\u5929\u5DE5\u5177\uFF1F", "\u8BF7\u6C42\u4F1A\u5305\u542B\u4E0B\u9762\u8FD9\u6BB5\u6750\u6599\u3002\u70B9\u4E00\u4E0B\u590D\u5236\u5E76\u6253\u5F00\u804A\u5929\uFF0C\u7531\u4F60\u7C98\u8D34\u53D1\u9001\u3002\u65E0\u9700 API key\u3002");
-    action("\u7528 ChatGPT", () => launch("https://chatgpt.com/"));
-    action("\u7528 Claude", () => launch("https://claude.ai/new"));
+    screen("\u8BA9\u8C01\u5E2E\u4F60\u6574\u7406\uFF1F", "\u70B9\u4E0B\u9762\u7684\u6309\u94AE\uFF0C\u7F51\u9875\u4F1A\u590D\u5236\u5BF9\u8BDD\u548C\u6574\u7406\u8981\u6C42\u3002\u5230\u65B0\u6253\u5F00\u7684\u804A\u5929\u91CC\u7C98\u8D34\u5E76\u53D1\u9001\uFF0C\u518D\u628A\u5B8C\u6574\u56DE\u590D\u590D\u5236\u56DE\u6765\u3002");
+    action("\u590D\u5236\u5E76\u6253\u5F00 ChatGPT", () => launch("https://chatgpt.com/"));
+    action("\u590D\u5236\u5E76\u6253\u5F00 Claude", () => launch("https://claude.ai/new"));
     code(excerpt).className = "excerpt";
   }
   if (!connectedPage()) return manual();
@@ -2951,7 +2968,7 @@ function prepare(raw) {
     back: source,
     accept: (answer) => {
       importReply(answer);
-      if (!session.answer.claims.length) throw Error("\u8FD9\u6BB5\u5BF9\u8BDD\u6CA1\u6709\u53EF\u6838\u5BF9\u7684\u504F\u597D\uFF0C\u8BF7\u9009\u4E00\u6BB5\u4F60\u660E\u786E\u8868\u8FBE\u8FC7\u53D6\u820D\u7684\u5BF9\u8BDD\u3002");
+      if (!session.answer.claims.length) throw Error("\u6CA1\u627E\u5230\u4F60\u660E\u786E\u8BF4\u8FC7\u7684\u8981\u6C42\u3002\u6362\u4E00\u6BB5\u4F60\u544A\u8BC9\u5BF9\u65B9\u8BE5\u600E\u4E48\u6539\u7684\u804A\u5929\u8BD5\u8BD5\u3002");
     },
     clear: () => {
       session.reset();
@@ -2973,8 +2990,8 @@ async function launch(url) {
   } catch {
     tab?.close();
     recordVisit("manual_copy");
-    screen("\u590D\u5236\u8FD9\u6BB5\u8BF7\u6C42", "\u6D4F\u89C8\u5668\u6CA1\u6709\u5141\u8BB8\u81EA\u52A8\u590D\u5236\u3002\u8BF7\u590D\u5236\u9009\u4E2D\u7684\u6587\u5B57\uFF0C\u518D\u6253\u5F00\u804A\u5929\u3002");
-    const field = textarea("\u63D0\u70BC\u8BF7\u6C42", request);
+    screen("\u8BF7\u624B\u52A8\u590D\u5236\u4E0B\u9762\u7684\u6587\u5B57", "\u6D4F\u89C8\u5668\u6CA1\u80FD\u81EA\u52A8\u590D\u5236\u3002\u590D\u5236\u9009\u4E2D\u7684\u5185\u5BB9\uFF0C\u518D\u6253\u5F00\u65B0\u804A\u5929\u7C98\u8D34\u5E76\u53D1\u9001\u3002");
+    const field = textarea("\u8981\u53D1\u7ED9\u804A\u5929\u5DE5\u5177\u7684\u5185\u5BB9", request);
     field.readOnly = true;
     field.select();
     action("\u590D\u5236\u597D\u4E86\uFF0C\u6253\u5F00\u804A\u5929", () => {
@@ -2991,7 +3008,7 @@ async function launch(url) {
     return;
   }
   recordVisit("popup_blocked");
-  screen("\u8BF7\u6C42\u5DF2\u590D\u5236", "\u6D4F\u89C8\u5668\u62E6\u4F4F\u4E86\u65B0\u7A97\u53E3\u3002\u6253\u5F00\u804A\u5929\u7C98\u8D34\u53D1\u9001\uFF0C\u590D\u5236\u56DE\u590D\u540E\u56DE\u5230\u672C\u9875\u3002");
+  screen("\u5185\u5BB9\u5DF2\u590D\u5236", "\u6D4F\u89C8\u5668\u62E6\u4F4F\u4E86\u65B0\u7A97\u53E3\u3002\u70B9\u4E0B\u9762\u7684\u6309\u94AE\u6253\u5F00\u804A\u5929\uFF0C\u7C98\u8D34\u5E76\u53D1\u9001\u3002\u6536\u5230\u56DE\u590D\u540E\uFF0C\u5B8C\u6574\u590D\u5236\u56DE\u6765\u3002");
   link("\u6253\u5F00\u804A\u5929", url);
   action("\u6211\u62FF\u5230\u56DE\u590D\u4E86", receive);
 }
@@ -3006,8 +3023,8 @@ function importReply(value) {
   recordVisit("valid");
 }
 function receive() {
-  screen("\u628A\u804A\u5929\u56DE\u590D\u8D34\u56DE\u6765", "\u6574\u6BB5\u590D\u5236\u5373\u53EF\uFF0C\u7F51\u9875\u4F1A\u81EA\u52A8\u6838\u5BF9\u51FA\u5904\u5E76\u6253\u5F00\u77ED\u5361\u3002");
-  const field = textarea("\u5728\u8FD9\u91CC\u7C98\u8D34\u5B8C\u6574\u56DE\u590D", answerDraft);
+  screen("\u628A\u5B8C\u6574\u56DE\u590D\u7C98\u8D34\u5230\u8FD9\u91CC", "\u5728\u521A\u6253\u5F00\u7684\u804A\u5929\u91CC\u7C98\u8D34\u5E76\u53D1\u9001\u3002\u7B49\u5BF9\u65B9\u7B54\u5B8C\uFF0C\u590D\u5236\u6574\u6761\u56DE\u590D\uFF0C\u56DE\u5230\u8FD9\u91CC\u7C98\u8D34\u3002");
+  const field = textarea("\u8BF7\u7C98\u8D34\u5BF9\u65B9\u7684\u56DE\u590D\uFF0C\u4E0D\u7528\u4FEE\u6539\u683C\u5F0F", answerDraft);
   let timer;
   async function check() {
     if (!field.isConnected || !field.value.trim()) return;
@@ -3022,7 +3039,7 @@ function receive() {
         const instruction = "\u7F51\u9875\u6838\u5BF9\u7ED3\u679C\u65F6\u63D0\u793A\u300C" + e.message + "\u300D\u3002\u8BF7\u6309\u672C\u5BF9\u8BDD\u6700\u521D\u7684\u63D0\u70BC\u8BF7\u6C42\u4FEE\u6B63\uFF0C\u5E76\u91CD\u65B0\u7ED9\u51FA\u5B8C\u6574 JSON\u3002";
         await copyText(instruction);
         recordVisit("repair");
-        status.textContent = "\u5DF2\u590D\u5236\u3002\u53D1\u56DE\u521A\u624D\u7684\u804A\u5929\uFF0C\u518D\u7528\u65B0\u56DE\u590D\u66FF\u6362\u6846\u91CC\u7684\u5185\u5BB9\u3002";
+        status.textContent = "\u5DF2\u590D\u5236\u4FEE\u6539\u8981\u6C42\u3002\u5728\u521A\u624D\u7684\u804A\u5929\u91CC\u7C98\u8D34\u5E76\u53D1\u9001\uFF0C\u518D\u628A\u65B0\u56DE\u590D\u7C98\u8D34\u5230\u8FD9\u91CC\u3002";
         field.select();
       });
     }
@@ -3038,16 +3055,16 @@ function receive() {
 function result(exportOnly = false) {
   const prompt = session.portable?.text ?? BOUNDARY + session.body + "\n";
   const activate = activation && !exportOnly;
-  screen(session.answer?.name ?? "\u4F60\u7684\u968F\u8EAB\u77ED\u5361", activate ? "\u542F\u7528\u540E\uFF0C\u8FD9\u5F20\u5361\u4F1A\u4FDD\u5B58\u5728\u672C\u6D4F\u89C8\u5668\u5E76\u66FF\u6362\u65E7\u5361\u3002\u4EE5\u540E\u53EA\u5728\u603B\u7ED3\u65F6\u4EA4\u7ED9 " + activation.name + "\uFF0C\u4E0D\u5E26\u539F\u5BF9\u8BDD\u3002\u5171\u7528\u7535\u8111\u8BF7\u52FF\u4FDD\u5B58\u3002" : "\u8BFB\u4E00\u904D\uFF0C\u7B26\u5408\u4F60\u7684\u610F\u601D\u5C31\u590D\u5236\u7ED9\u4E0B\u4E00\u4E2A\u52A9\u624B\u3002");
+  screen(session.answer?.name ?? "\u4F60\u7684\u504F\u597D\u8BF4\u660E", activate ? "\u8FD9\u5F20\u504F\u597D\u5361\u53EF\u4EE5\u7ED9\u65B0 Agent \u7528\u3002\u4FDD\u5B58\u540E\u4F1A\u66FF\u6362\u672C\u6D4F\u89C8\u5668\u91CC\u7684\u65E7\u7248\u3002\u53EA\u6709\u5728\u603B\u7ED3\u65F6\uFF0C" + activation.name + " \u624D\u4F1A\u6536\u5230\u8FD9\u4EFD\u8BF4\u660E\uFF0C\u539F\u804A\u5929\u8BB0\u5F55\u4E0D\u4F1A\u53D1\u8FC7\u53BB\u3002\u5171\u7528\u7535\u8111\u8BF7\u52FF\u4FDD\u5B58\u3002" : "\u8FD9\u5F20\u5361\u5199\u7740\u4F60\u559C\u6B22\u7684\u56DE\u7B54\u65B9\u5F0F\u3002\u68C0\u67E5\u4E00\u4E0B\uFF0C\u518D\u590D\u5236\u5230\u65B0\u804A\u5929\u7684\u5F00\u5934\u3002");
   code(prompt);
   if (activate) {
-    action("\u7528\u8FD9\u5F20\u5361\u95EE\u4E00\u5708", () => activation.use(prompt));
+    action("\u4FDD\u5B58\u504F\u597D\u5E76\u53BB\u63D0\u95EE", () => activation.use(prompt));
     action("\u590D\u5236\u6216\u5BFC\u51FA", () => result(true));
   } else {
-    action("\u590D\u5236\u77ED\u5361", async () => {
+    action("\u590D\u5236\u8FD9\u6BB5\u8BDD", async () => {
       await copyText(prompt);
       recordVisit("copied");
-      screen("\u77ED\u5361\u5DF2\u590D\u5236", "\u8D34\u8FDB\u65B0\u804A\u5929\u5C31\u80FD\u7528\u3002\u5982\u679C\u60F3\u770B\u5B83\u4ECE\u54EA\u53E5\u539F\u8BDD\u91CC\u5B66\u5230\u4E86\u4EC0\u4E48\uFF0C\u4E5F\u53EF\u4EE5\u5728\u8FD9\u91CC\u6838\u5BF9\u3002");
+      screen("\u504F\u597D\u5DF2\u590D\u5236", "\u6253\u5F00\u65B0\u804A\u5929\uFF0C\u628A\u8FD9\u6BB5\u8BDD\u7C98\u8D34\u5230\u4F60\u7684\u95EE\u9898\u524D\u9762\u3002\u4F60\u4E5F\u53EF\u4EE5\u67E5\u770B\u6BCF\u6761\u504F\u597D\u5BF9\u5E94\u7684\u539F\u8BDD\u3002");
       action("\u5BFC\u51FA\u6216\u5206\u4EAB", options);
       action("\u6838\u5BF9\u8FD9\u5F20\u5361", inspect);
     });
@@ -3055,7 +3072,7 @@ function result(exportOnly = false) {
   }
   if (session.answer?.claims.length) {
     const notes = byId("notes");
-    append("h2", notes, "\u5361\u91CC\u7684\u5224\u65AD\u6765\u81EA\u8FD9\u91CC");
+    append("h2", notes, "\u8FD9\u4E9B\u504F\u597D\u662F\u4ECE\u54EA\u53E5\u8BDD\u770B\u51FA\u6765\u7684\uFF1F");
     const labels2 = { user: "\u4F60", assistant: "\u52A9\u624B", tool: "\u5DE5\u5177", context: "\u80CC\u666F" };
     const sources = new Map(session.prepared.sources.sources.map((s) => [s.id, s]));
     for (const claim of session.answer.claims) {
@@ -3065,16 +3082,16 @@ function result(exportOnly = false) {
   }
 }
 function options() {
-  screen("\u60F3\u600E\u4E48\u7528\u8FD9\u5F20\u5361\uFF1F", "\u5BFC\u51FA\u80FD\u8BA9\u9879\u76EE\u91CC\u7684\u52A9\u624B\u8BFB\u5230\u6574\u5F20\u5361\u3002\u6295\u7A3F\u65F6\uFF0C\u4F60\u81EA\u5DF1\u6311\u4E00\u6761\u613F\u610F\u516C\u5F00\u7684\u89C4\u5219\u3002");
+  screen("\u60F3\u600E\u4E48\u7528\u8FD9\u5F20\u5361\uFF1F", "\u4F60\u53EF\u4EE5\u628A\u6574\u4EFD\u8BF4\u660E\u653E\u8FDB\u81EA\u5DF1\u7684\u9879\u76EE\uFF0C\u4E5F\u53EF\u4EE5\u6311\u4E00\u6761\u613F\u610F\u516C\u5F00\u7684\u5EFA\u8BAE\u6295\u7A3F\u3002");
   action("\u5BFC\u51FA\u5230\u9879\u76EE", exportProject);
   action("\u8D21\u732E\u4E00\u6761\u89C4\u5219", () => {
-    screen("\u8D21\u732E\u4E00\u6761\u89C4\u5219", "\u5728\u516C\u5F00\u6295\u7A3F\u8868\u91CC\u5199\u4E0B\u89C4\u5219\u3001\u865A\u6784\u4F8B\u5B50\u548C\u7F72\u540D\u3002\u6536\u5F55\u540E\u8BB0\u5165\u8D21\u732E\u699C\u3002\u539F\u6587\u548C\u5361\u4E0D\u4F1A\u81EA\u52A8\u586B\u5165\u3002");
+    screen("\u8D21\u732E\u4E00\u6761\u89C4\u5219", "GitHub \u6295\u7A3F\u5BF9\u6240\u6709\u4EBA\u53EF\u89C1\u3002\u8BF7\u7528\u865A\u6784\u7684\u4F8B\u5B50\u8BF4\u660E\u4F60\u7684\u5EFA\u8BAE\u3002\u7F51\u9875\u4E0D\u4F1A\u81EA\u52A8\u586B\u5165\u539F\u5BF9\u8BDD\u6216\u504F\u597D\u8BF4\u660E\u3002\u6536\u5F55\u540E\u4F1A\u5728\u8D21\u732E\u699C\u7F72\u540D\u3002");
     link("\u6253\u5F00 GitHub \u6295\u7A3F\u8868", "https://github.com/xu2333/RunAWay/issues/new?template=trajectory-pattern.yml");
     action("\u56DE\u5230\u77ED\u5361", result);
   });
 }
 function exportProject() {
-  screen("\u63A5\u8FDB\u54EA\u4E2A\u52A9\u624B\uFF1F", "\u9009\u4F60\u5728\u9879\u76EE\u91CC\u4F7F\u7528\u7684\u90A3\u4E2A\u3002\u7F51\u9875\u4F1A\u81EA\u52A8\u51C6\u5907\u5BF9\u5E94\u7684\u6587\u4EF6\u3002");
+  screen("\u9879\u76EE\u91CC\u7528\u54EA\u4E2A Agent\uFF1F", "\u9009\u597D\u540E\uFF0C\u4E0B\u8F7D\u9002\u5408\u5B83\u7684\u6587\u4EF6\u3002");
   const select = chooser("\u9879\u76EE\u91CC\u7684\u52A9\u624B", adapters.map((a) => [a.id, a.label]));
   action("\u4E0B\u8F7D\u5B89\u88C5\u5305", async () => {
     const adapter = adapters.find((a) => a.id === select.value);
@@ -3088,7 +3105,7 @@ function exportProject() {
   });
 }
 function inspect() {
-  screen("\u77ED\u5361\u4ECE\u54EA\u91CC\u6765", session.answer ? "\u4E0B\u9762\u662F\u6BCF\u6761\u5224\u65AD\u7684\u51FA\u5904\u548C\u9002\u7528\u6761\u4EF6\u3002" : "\u8FD9\u662F\u4ECE\u6587\u4EF6\u5E26\u56DE\u7684\u77ED\u5361\u3002\u539F\u5BF9\u8BDD\u6CA1\u6709\u968F\u5361\u5BFC\u51FA\u3002");
+  screen("\u67E5\u770B\u504F\u597D\u7684\u51FA\u5904", session.answer ? "\u9010\u6761\u770B\u770B\u4F60\u5F53\u65F6\u8BF4\u4E86\u4EC0\u4E48\uFF0C\u4EE5\u53CA\u8FD9\u6761\u8981\u6C42\u9002\u7528\u4E8E\u54EA\u4E9B\u60C5\u51B5\u3002" : "\u8FD9\u662F\u4ECE\u6587\u4EF6\u5E26\u56DE\u7684\u77ED\u5361\u3002\u539F\u5BF9\u8BDD\u6CA1\u6709\u968F\u5361\u5BFC\u51FA\u3002");
   for (const c of session.answer?.claims ?? []) {
     append("h2", content, c.statement);
     append("p", content, [c.scope, ...c.conditions, ...c.exceptions].join(" \xB7 "));
@@ -3099,7 +3116,7 @@ function inspect() {
   }
   for (const u of session.answer?.unknowns ?? []) append("p", content, u);
   if (session.answer) action("\u7F16\u8F91\u77ED\u5361", () => {
-    screen("\u8C03\u6574\u77ED\u5361", "\u6539\u6210\u4F60\u613F\u610F\u5E26\u8D70\u7684\u6837\u5B50\u3002");
+    screen("\u8C03\u6574\u77ED\u5361", "\u5220\u6389\u53EA\u9002\u7528\u4E8E\u4E0A\u6B21\u4EFB\u52A1\u7684\u8981\u6C42\uFF0C\u7559\u4E0B\u4EE5\u540E\u8FD8\u60F3\u7528\u7684\u90E8\u5206\u3002");
     const field = textarea("\u77ED\u5361\u6B63\u6587", session.body);
     action("\u4FDD\u5B58", async () => {
       const old = session.body;
@@ -3114,7 +3131,7 @@ function inspect() {
     });
   });
   action("\u4FDD\u5B58\u5230\u672C\u673A", () => {
-    screen("\u8981\u7559\u4E0B\u4EC0\u4E48\uFF1F", "\u77ED\u5361\u53EF\u4EE5\u7ED9\u4E0B\u4E00\u4E2A\u52A9\u624B\u3002\u79C1\u6709\u6863\u6848\u8FD8\u5305\u542B\u672C\u6B21\u539F\u6587\u548C\u5F15\u6587\uFF0C\u9002\u5408\u81EA\u5DF1\u7559\u5B58\u3002");
+    screen("\u8981\u7559\u4E0B\u4EC0\u4E48\uFF1F", "\u53EA\u60F3\u5728\u65B0\u804A\u5929\u91CC\u7528\u8FD9\u4E9B\u504F\u597D\uFF0C\u9009\u300C\u53EA\u5B58\u77ED\u5361\u300D\u3002\u79C1\u6709\u6863\u6848\u8FD8\u5305\u542B\u539F\u804A\u5929\u8BB0\u5F55\uFF0C\u8BF7\u52FF\u8F6C\u53D1\u3002");
     action("\u53EA\u5B58\u77ED\u5361", async () => {
       const { portable } = await session.bundle();
       await saveFile("portable.json", JSON.stringify(portable, null, 2), "application/json");
@@ -3141,11 +3158,11 @@ function route() {
     append("strong", button, title);
     append("small", button, description);
   }
-  entry("\u8BA9\u65B0 Agent \u4E86\u89E3\u6211\u7684\u504F\u597D", "\u8D34\u4E00\u6BB5\u65E7\u5BF9\u8BDD\uFF0C\u63D0\u70BC\u51FA\u4E00\u5F20\u504F\u597D\u5361\u3002\u4E0B\u6B21\u6362\u4E2A\u52A9\u624B\uFF0C\u4E5F\u4E0D\u7528\u4ECE\u5934\u4EA4\u4EE3\u3002", () => {
+  entry("\u8BA9\u65B0 Agent \u4E86\u89E3\u6211\u7684\u504F\u597D", "\u628A\u4F60\u5728\u804A\u5929\u91CC\u53CD\u590D\u63D0\u8FC7\u7684\u8981\u6C42\u6574\u7406\u6210\u4E00\u6BB5\u8BDD\u3002\u4E0B\u6B21\u6362\u4E2A Agent\uFF0C\u76F4\u63A5\u7C98\u8D34\u5C31\u80FD\u7528\u3002", () => {
     if (location.origin === "https://zichengxu.com") location.href = "./ask.html#card";
     else location.hash = "card";
   });
-  entry("\u8BA9\u4E09\u4E2A Agent \u4E00\u8D77\u56DE\u7B54", "\u95EE\u4E00\u6B21\uFF0CChatGPT\u3001Claude \u548C Gemini \u5404\u81EA\u56DE\u7B54\u3001\u4E92\u76F8\u8BA8\u8BBA\uFF0C\u6700\u540E\u7528\u4E09\u53E5\u8BDD\u603B\u7ED3\u3002", () => {
+  entry("\u8BA9\u591A\u4E2A Agent \u4E00\u8D77\u56DE\u7B54", "\u8BA9 ChatGPT\u3001Claude \u548C Gemini \u8BA8\u8BBA\u540C\u4E00\u4E2A\u95EE\u9898\uFF0C\u6700\u540E\u7528\u4E09\u53E5\u8BDD\u7ED9\u4F60\u5EFA\u8BAE\u3002", () => {
     location.href = "./ask.html";
   });
   if (savedCard()) {
