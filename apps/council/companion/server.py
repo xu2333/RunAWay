@@ -93,7 +93,7 @@ class Sessions:
             with self.lock:
                 session["job"] = {}
 
-    def start(self, session, seq, question, paths, card=None, choices=None, *, retry=False):
+    def start(self, session, seq, question, paths, card=None, choices=None, *, retry=False, participants=tuple(NAMES)):
         saved = self.reserve(session, seq, "秘书正在重新总结" if retry else "正在开始", retry)
         if retry:
             question, card, choices = saved
@@ -119,7 +119,7 @@ class Sessions:
                     job = session["job"]
                     summarize(question, session["secretary"], call, update, job["answers"], job["replies"], card)
                 else:
-                    run(question, session["secretary"], call, update, card)
+                    run(question, session["secretary"], call, update, card, participants)
             except RuntimeError as error:
                 update(str(error), done=True, failed=True)
             except Exception:
@@ -183,7 +183,14 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
             if self.headers.get("Host") != host or self.path not in ASSETS:
                 return self.reply(404, {})
             name, mime = ASSETS[self.path]
-            self.reply(200, get_data("ui", name), mime)
+            body = get_data("ui", name)
+            if name == "index.html":
+                installed = accounts.clients() if client_paths is None else client_paths
+                # Only the local consent page sees the available secretary choices.
+                for key, label in NAMES.items():
+                    if not installed.get(key):
+                        body = body.replace(f'<option value="{key}">{label}</option>'.encode(), b'')
+            self.reply(200, body, mime)
 
         def do_POST(self):
             pairing = self.path == "/pair" and self.headers.get("Host") == host and self.headers.get("Origin") == local
@@ -203,6 +210,8 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                 if pairing:
                     if set(data) != {"secretary", "includedOnly"} or data["secretary"] not in NAMES or data["includedOnly"] is not True:
                         raise ValueError()
+                    if client_paths is not None and not client_paths.get(data["secretary"]):
+                        raise ValueError("这位秘书在本机不可用。")
                     return self.reply(200, {"token": sessions.pair(data["secretary"])})
                 if self.path == "/v2/ready":
                     raise ValueError()
@@ -218,7 +227,7 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                         del sessions.data[key]
                         return self.reply(200, {})
                     if self.path == "/v2/status":
-                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"], cardVersion=1, catalog=CATALOG))
+                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"], cardVersion=1, catalog=CATALOG, partialCouncil=True))
                 paths = accounts.clients() if client_paths is None else client_paths
                 if self.path == "/v2/accounts":
                     # A login may finish while the three probes run. If it was active
@@ -256,7 +265,14 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                     answer = sessions.extract(s, data["seq"], prompt, paths, choices)
                     return self.reply(200, {"answer": answer})
                 elif self.path == "/v2/ask":
-                    choices = selections(data, NAMES)
+                    # Legacy requests always expect three. Never add a newly available
+                    # account to the set the visitor saw at submission.
+                    participants = data.pop("participants", list(NAMES))
+                    if (not isinstance(participants, list) or len(participants) not in (2, 3)
+                            or len(set(participants)) != len(participants) or not set(participants) <= set(NAMES)
+                            or s["secretary"] not in participants):
+                        raise ValueError("请检查参与讨论的账号。")
+                    choices = selections(data, participants)
                     if set(data) not in ({"question", "seq"}, {"question", "seq", "card", "secretary"}) or type(data["seq"]) is not int:
                         raise ValueError()
                     question = data["question"]
@@ -266,9 +282,9 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                     if "card" in data and (data["secretary"] != s["secretary"] or not isinstance(card, str)
                                            or not card.strip() or len(card) > 768):
                         raise ValueError("请检查短卡和秘书是否匹配。")
-                    if set(accounts.inspect(paths).values()) != {"ready"}:
-                        return self.reply(409, {"error": "请重新检查三家登录方式。"})
-                    sessions.start(s, data["seq"], question.strip(), paths, card, choices)
+                    if set(accounts.inspect({k: paths[k] for k in participants}).values()) != {"ready"}:
+                        return self.reply(409, {"error": "请重新检查参与讨论的账号。"})
+                    sessions.start(s, data["seq"], question.strip(), paths, card, choices, participants=participants)
                 self.reply(202, {"ok": True})
             except (TypeError, ValueError, RecursionError) as err:
                 self.reply(400, {"error": str(err) if type(err) is ValueError and err.args else "请求无效。"})

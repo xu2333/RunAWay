@@ -13,7 +13,7 @@ const commands={codex:'codex login',claude:'claude auth login --claudeai',antigr
 const valid=t=>typeof t==='string'&&/^[0-9a-f]{64}$/.test(t);
 
 export function createAsk({screen,append,action,textarea,content,actions,status,notes}){
-  let desktop,base,id,cardFlow=null,cardVersion=0,catalog=null;
+  let desktop,base,id,cardFlow=null,cardVersion=0,catalog=null,partial=false;
   // Stay in the same document while pairing so a transcript never needs browser storage.
   function changeHelper(search){
     if(!cardFlow)return location.assign('./ask.html'+search);
@@ -52,11 +52,11 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   const fileKey='runaway.connector.download';
   const macKey='runaway.mac.paired';
   function desktopSteps(wait=false){
-    const g=show('连接 Mac 助手',wait?'解压后把 RunAWay 拖到「应用程序」，打开并点「下载并继续」。':'打开 RunAWay，等窗口显示「助手已就绪」再连接。');
+    const g=show('连接 Mac 助手',wait?'解压后把 RunAWay 拖到「应用程序」并打开。助手只查找已安装的客户端。':'打开 RunAWay，等窗口显示「助手已就绪」再连接。');
     append('p',content,'如果 Chrome 询问是否允许访问本地网络，请点「允许」。');
     action('连接这台电脑',()=>pair('desktop'));
     action('遇到问题',()=>{
-      show('检查本机助手','请保持 RunAWay 窗口打开，允许 Chrome 连接本地网络。下载中断可在助手里点「重试」。');
+      show('检查本机助手','请保持 RunAWay 窗口打开，允许 Chrome 连接本地网络。没有找到可用客户端时，也可以手动做卡。');
       action('返回连接',()=>desktopSteps());
       if(macBundle)action('重新下载',downloadDesktop);
       else action('其他方式',()=>changeHelper('?manual=1'));
@@ -85,7 +85,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     const list=append('ol',content);list.className='installSteps';
     for(const [title,detail] of [
       ['打开下载的压缩包','把 RunAWay 拖到「应用程序」，双击打开。'],
-      ['点「下载并继续」','助手会自动安装三家官方客户端。'],
+      ['等助手显示「已就绪」','只使用本机已有的官方客户端，没装的会跳过。'],
       ['回到这里连接','选择谁来总结，再登录还没登录的账号。']
     ]){
       const li=append('li',list);
@@ -103,7 +103,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
       selectHelper();pair('desktop');
     });
-    append('p',notes,'适用于 Apple 芯片 Mac · 请预留 1.5 GB 空间'+(macBundle.startsWith('LOCAL-')?' · 仅本机预览':''));
+    append('p',notes,'适用于 Apple 芯片 Mac · 一家可做卡，两家起可讨论'+(macBundle.startsWith('LOCAL-')?' · 仅本机预览':''));
   }
   async function architecture(){
     try{return (await navigator.userAgentData?.getHighEntropyValues(['architecture']))?.architecture;}
@@ -127,15 +127,20 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     installMac();
   }
   function installMac(){
-    const g=show('连接你自己的订阅','在 Mac 上添加一次快捷指令，以后就能从这里启动。用自己的订阅，无需 API key。');
+    const g=show('连接你自己的订阅','已有 Mac 助手可以直接连接。还没装？也可以用快捷指令启动。');
     const list=append('ol',content);list.className='launchSteps';
     append('li',list,'下载后，打开 Chrome 下载列表中的 RunAWay.shortcut。');
     append('li',list,'查看内容，保留名称 RunAWay，点「添加快捷指令」，再回到本页。');
+    action('连接已安装的 Mac 助手',()=>{
+      history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
+      selectHelper();pair('desktop');
+    });
     const link=append('a',actions,'下载 Mac 快捷指令');
     link.href='./RunAWay.shortcut';link.download='RunAWay.shortcut';
     link.onclick=()=>setTimeout(()=>{if(g===generation)launchMac(false);},0);
-    action('已有助手或其他方式',optionsMac);
-    append('p',notes,'需允许「快捷指令」运行脚本，并具备 Python 3.9+、Git 和三家官方命令行客户端。启动指令会从官网取回助手，核对版本后仅在本机运行。');
+    append('p',notes,'快捷指令需要 Python 3.9+、Git 和脚本权限。只使用已安装的官方命令行客户端，不会代装。一家可做卡，两家起可讨论。');
+    const other=append('a',notes,'其他连接方式');other.href='#manual';other.className='manage';
+    other.onclick=e=>{e.preventDefault();legacyOptions();};
   }
   function launchMac(returning){
     const g=show(returning?'启动本机助手':'添加后，启动助手',returning?
@@ -217,7 +222,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       if(g===generation)start(suffix,copied);
     };
     action('助手已启动，直接连接',pair);
-    append('p',notes,'需要 Mac 或 Linux、Python 3.9+ 和 Git。连接后会逐个检查官方客户端，缺哪个就引导你安装或登录。');
+    append('p',notes,'需要 Mac 或 Linux、Python 3.9+ 和 Git。连接后会逐个检查官方客户端，跳过未安装的客户端。');
   }
   function filename(suffix){return 'runaway-debate-'+suffix+'.pyz';}
   function command(suffix){return 'python3 -I ~/Downloads/'+filename(suffix);}
@@ -263,7 +268,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       const item=append('div',group);item.className=states[key];
       append('strong',item,name);
       append('span',item,labels[states[key]]||'待连接');
-      if(editable && catalog?.[key])modelPicker(item,key,name,catalog[key]);
+      if(editable && states[key]==='ready' && catalog?.[key])modelPicker(item,key,name,catalog[key]);
     }
   }
   async function open(){
@@ -279,6 +284,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       if(g!==generation)return;
       cardVersion=state.cardVersion??0;
       catalog=state.catalog??null;
+      partial=state.partialCouncil===true;
       if(cardFlow){
         if(state.job.stage && !state.job.done){
           show('本机助手正在工作','等当前任务结束后再提炼，未发送新请求。');
@@ -301,7 +307,14 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       const poll=async()=>{
         const {states,secretary,login,failedLogin}=await request('accounts');
         if(g!==generation)return;
-        const key=(cardFlow?[secretary]:Object.keys(names)).find(k=>states[k]!=='ready');
+        const installed=Object.keys(names).filter(k=>!partial || states[k]!=='missing');
+        if(partial && !installed.includes(secretary)){
+          show('这位秘书暂不可用','请换用本机已有的客户端，也可以手动做卡。');
+          action('重选秘书',async()=>{await request('disconnect');sessionStorage.removeItem(id);setup();});
+          action('手动做卡',cardFlow?manualCard:()=>{location.hash='card';});
+          return;
+        }
+        const key=(cardFlow?[secretary]:installed).find(k=>states[k]!=='ready');
         if(cardFlow && !key && !login)return confirmCard(seq,secretary);
         if(!key && !login && location.hash!=='#accounts')return compose(seq,states,secretary);
         content.replaceChildren();actions.replaceChildren();notes.replaceChildren();
@@ -314,14 +327,14 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
           return;
         }
         if(!key){
-          status.textContent='三家都已登录。断开后可重新选择秘书，不会退出三家账号。';
+          status.textContent='可用的账号已登录。断开后可重新选择秘书，不会退出三家账号。';
           action('去提问',()=>{history.replaceState(null,'','#ask');compose(seq,states,secretary);});
           action('断开本机',async()=>{await request('disconnect');sessionStorage.removeItem(id);history.replaceState(null,'','#ask');setup();});
           return;
         }
         const name=names[key], state=states[key];
         if(desktop && state==='missing'){
-          status.textContent='请重新打开 Mac 助手，让它检查并修复客户端。';
+          status.textContent='请重新打开 Mac 助手，检查本机已有的客户端。';
         }else if(state==='missing'){
           status.textContent='要连接 '+name+'，请安装 '+clients[key]+'。安装后返回此处重新检查。';
           const a=append('a',actions,'安装 '+clients[key]);a.href=installs[key];a.target='_blank';a.rel='noopener noreferrer';
@@ -410,7 +423,15 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     action('返回提问',()=>compose(seq,states,secretary));
   }
   function compose(seq,states,secretary){
-    const g=show('问一圈','三家各自回答，再互读并回应。最后由 '+names[secretary]+' 用三句话总结。');
+    const participants=Object.keys(names).filter(k=>states[k]==='ready');
+    if(participants.length<2){
+      show('可以用 '+names[secretary]+' 做短卡','讨论需要至少两家。没有找到其他可用客户端，已跳过，不会自动安装。');
+      action('从旧对话提炼偏好',()=>{location.hash='card';});
+      action('管理连接',()=>{location.hash='accounts';});
+      return;
+    }
+    const count=participants.length,group=count===2?'两家':'三家';
+    const g=show('问一圈',group+'各自回答，再互读并回应。最后由 '+names[secretary]+' 用三句话总结。');
     providers(states,true);
     if(!catalog)append('p',content,'当前助手使用默认模型。更新助手后可以选择模型和推理强度，也能单独重试总结。');
     const saved=savedCard();
@@ -422,7 +443,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     }
     const field=textarea('输入你的问题',draft);field.oninput=()=>{draft=field.value;};
     field.focus({preventScroll:true});
-    append('p',notes,'每题最多 7 次订阅调用。三家都会收到问题和全部初答，秘书还会收到三份回应。用量以各家设置为准。');
+    append('p',notes,'每题最多 '+(count*2+1)+' 次订阅调用。'+group+'都会收到问题和全部初答，秘书还会收到全部回应。用量以各家设置为准。');
     const settings=append('a',notes,'管理连接');settings.href='#accounts';settings.className='manage';
     async function submit(useCard){
       const question=field.value.trim();
@@ -435,7 +456,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       content.querySelectorAll('.modelPicker').forEach(button=>button.disabled=true);
       field.disabled=true;settings.hidden=true;actions.replaceChildren();status.textContent='正在核对登录并提交…';
       try{
-        await request('ask',{question,seq:seq+1,...modelPayload(catalog,Object.keys(names)),...(useCard?{card:card.text,secretary}:{})});
+        await request('ask',{question,seq:seq+1,...(count===2?{participants}:{}),...modelPayload(catalog,participants),...(useCard?{card:card.text,secretary}:{})});
         if(g!==generation)return;
         draft='';await open();
       }catch(e){if(g===generation)failed(e);}
@@ -451,7 +472,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   function result({job,seq,secretary}){
     const retry=job.failed && job.canRetry;
     const g=show(retry?'只差最后的总结':job.conclusion?'秘书结论':job.failed?'讨论未完成':'问一圈',
-      retry?'已保留三份初答和三份回应。重试只调用 '+names[secretary]+' 一次。':names[secretary]+' 总结 · '+job.stage);
+      retry?'已保留全部初答和回应。重试只调用 '+names[secretary]+' 一次。':names[secretary]+' 总结 · '+job.stage);
     if(retry)append('p',notes,job.stage);
     if(job.personalized&&job.conclusion)append('p',notes,'已向秘书提供短卡。是否采用取决于问题。');
     for(const line of job.conclusion??[])append('p',content,line).className='conclusion';

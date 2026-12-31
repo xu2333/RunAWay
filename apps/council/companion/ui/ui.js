@@ -7,6 +7,10 @@ if(host && /^[a-f0-9]{32}$/.test(channel)){
     window.removeEventListener('message',receive);
     history.replaceState(null,'','/');
     el('status').textContent='连接到 zichengxu.com。你的密码和验证码只交给各家官方客户端。';
+    if(!el('secretary').options.length){
+      el('status').textContent='没有找到可用的官方客户端。可以回到网页手动做卡。';
+      return;
+    }
     el('controls').hidden=false;
     el('allow').onclick=async()=>{
       el('allow').disabled=true;

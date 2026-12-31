@@ -36,7 +36,7 @@ if name=='codex':Path(args[args.index('-o')+1]).write_text(text)
 elif name=='claude':print(json.dumps(dict(subtype='success',result=text)))
 else:print(json.dumps(dict(status='success',response=text)))
 `;
-test('independent settings and a single user-initiated closing retry survive reload',async t=>{
+for(const count of (preview?[3]:[3,2,1]))test('available clients, settings and explicit closing retry, installed: '+count,async t=>{
   const tmp=await mkdtemp(join(tmpdir(),'runaway-controls-'));
   t.after(()=>rm(tmp,{force:true,recursive:true}));
   for(const name of ['codex','claude','agy'])await writeFile(join(tmp,name),fixture,{mode:0o700});
@@ -46,10 +46,11 @@ sys.path.insert(0,sys.argv[1])
 import server
 server.PORT=0
 paths={name:os.path.abspath(name if name!='antigravity' else 'agy') for name in server.NAMES}
+for name in list(paths)[int(sys.argv[2]):]:paths[name]=None
 with server.serve(client_paths=paths) as http:
  print(http.server_port,flush=True)
  http.serve_forever()`;
-  const proc=spawn('python3',['-I','-c',boot,zip],{cwd:tmp});
+  const proc=spawn('python3',['-I','-c',boot,zip,String(count)],{cwd:tmp});
   t.after(()=>proc.kill());
   const [port]=await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('No fixture port');})]);
   const target='http://127.0.0.1:'+Number(port);
@@ -124,16 +125,25 @@ with server.serve(client_paths=paths) as http:
   await button('连接这台电脑').click();
   const localTab=await popup;
   await localTab.getByRole('combobox').selectOption('codex');
+  assert.equal(await localTab.locator('option').count(),count);
   await localTab.getByRole('button',{name:/允许连接/}).click();
+  if(count===1){
+    await button('从旧对话提炼偏好').waitFor();
+    assert.equal(await button('问一圈').count(),0);
+    await button('从旧对话提炼偏好').click();
+    await page.getByRole('textbox').waitFor();
+    await assert.rejects(readFile(join(tmp,'calls')),e=>e.code==='ENOENT');
+    return;
+  }
   const controls=page.locator('.modelPicker');
   await controls.first().waitFor();
-  assert.deepEqual(await controls.allTextContents(),['Auto','Auto','Auto']);
+  assert.deepEqual(await controls.allTextContents(),Array(count).fill('Auto'));
   await shot('auto');
   const token=await page.evaluate(()=>sessionStorage.getItem('runaway.desktop.pair.v2'));
   const post=(path,data)=>ctx.request.post(target+'/v2/'+path,{data,headers:{Host:'127.0.0.1:8784',Origin:site,Authorization:'Bearer '+token}});
   assert.equal((await post('summarize',{seq:1})).status(),400);
   assert.equal((await post('ask',{seq:1,question:'?',choices:{codex:{model:'--help',effort:'max'}}})).status(),400);
-  for(const [i,id,effort] of [[0,'gpt-6.2-sol','high'],[1,'sonnet','low'],[2,'gemini-4-carbon','high']]){
+  for(const [i,id,effort] of [[0,'gpt-6.2-sol','high'],[1,'sonnet','low'],[2,'gemini-4-carbon','high']].slice(0,count)){
     await controls.nth(i).click();
     const dialog=page.getByRole('dialog');
     await dialog.getByLabel('模型').selectOption(id);
@@ -143,14 +153,15 @@ with server.serve(client_paths=paths) as http:
   }
   await page.evaluate(()=>localStorage.setItem('runaway.personal.v1',JSON.stringify({secretary:'codex',text:'PRIVATE_TEST_CARD'})));
   await page.reload();await controls.first().waitFor();
-  assert.deepEqual(await controls.allTextContents(),['GPT-6.2 Sol · High','Sonnet · Low','Carbon · High']);
+  assert.deepEqual(await controls.allTextContents(),['GPT-6.2 Sol · High','Sonnet · Low','Carbon · High'].slice(0,count));
   await page.getByRole('textbox').fill('这周的亲子读书会，周六还是周日办更合适？');
   await page.setViewportSize({width:390,height:844});await shot('selected-mobile');
   await page.setViewportSize({width:1120,height:830});await shot('selected');
   await button('问一圈').click();
   await button('只重新总结').waitFor();await page.reload();
   await button('只重新总结').waitFor();await shot('retry');
-  assert.equal((await calls()).length,7);
+  const first=count*2+1;
+  assert.equal((await calls()).length,first);
   assert.equal((await post('summarize',{seq:2,question:'changed'})).status(),400);
   assert.ok(!(await (await post('status',{})).text()).includes('PRIVATE_TEST_CARD'));
   await button('只重新总结').click();
@@ -158,10 +169,14 @@ with server.serve(client_paths=paths) as http:
   assert.equal((await post('summarize',{seq:2})).status(),400);
   assert.equal((await post('summarize',{seq:3})).status(),400);
   const log=await calls();
-  assert.equal(log.length,8);
-  assert.equal(log[6][1],log[7][1]);
-  assert.ok(log[7][1].includes('PRIVATE_TEST_CARD'));
-  assert.ok(log.slice(0,6).every(([,p])=>!p.includes('PRIVATE_TEST_CARD')));
+  assert.equal(log.length,first+1);
+  if(count===2){
+    assert.ok(log.every(([key])=>key!=='agy'));
+    assert.match(log[first][1],/两份初答和两份回应/);
+  }
+  assert.equal(log[first-1][1],log[first][1]);
+  assert.ok(log[first][1].includes('PRIVATE_TEST_CARD'));
+  assert.ok(log.slice(0,first-1).every(([,p])=>!p.includes('PRIVATE_TEST_CARD')));
   for(const [name,,args] of log){
     const expected={codex:['gpt-6.2-sol','model_reasoning_effort="high"'],claude:['sonnet','--effort','low'],agy:['gemini-4-carbon-high']};
     for(const value of expected[name])assert.ok(args.includes(value),value);

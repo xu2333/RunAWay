@@ -1,6 +1,5 @@
 """RunAWay Mac helper. No commands or arguments are accepted from websites."""
 from pathlib import Path
-import platform
 import queue
 import threading
 
@@ -28,21 +27,20 @@ class App(ui.NSObject):
         self.detail = ui.NSTextField.wrappingLabelWithString_("")
         self.detail.setFrame_(((26, 72), (426, 104)))
         self.detail.setFont_(ui.NSFont.systemFontOfSize_(14))
-        self.button = ui.NSButton.buttonWithTitle_target_action_("下载并继续", self, "proceed:")
+        self.button = ui.NSButton.buttonWithTitle_target_action_("重新检查", self, "proceed:")
         self.button.setFrame_(((284, 18), (176, 40)))
         self.progress = ui.NSProgressIndicator.alloc().initWithFrame_(((26, 30), (235, 16)))
         self.progress.setIndeterminate_(True)
         self.progress.setHidden_(True)
         for view in (self.title, self.detail, self.button, self.progress):
             w.contentView().addSubview_(view)
-        self.detail.setStringValue_("将从官方来源下载 Codex、Claude Code 和 Antigravity，请预留 1.5 GB 可用空间。只在此 Mac 使用，不改动现有安装。\n\n登录由各家客户端完成。安装不会提问或使用模型额度。")
+        self.detail.setStringValue_("只查找这台 Mac 上已有的官方客户端，不下载或安装软件。\n\n登录由各家客户端完成。安装不会提问或使用模型额度。")
         self.ready = False
         w.makeKeyAndOrderFront_(None)
         ui.NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
         self.timer = ui.NSTimer.scheduledTimerWithTimeInterval_target_selector_userInfo_repeats_(
             0.15, self, "tick:", None, True)
-        if all(provision.location(ROOT, c).is_file() for c in provision.manifest(platform.machine()).values()):
-            self.proceed_(None)
+        self.proceed_(None)
 
     def applicationShouldTerminateAfterLastWindowClosed_(self, app):
         return True
@@ -62,7 +60,7 @@ class App(ui.NSObject):
         self.progress.setHidden_(False)
         self.progress.startAnimation_(None)
         self.title.setStringValue_("正在准备本机助手")
-        self.detail.setStringValue_("首次下载需要几分钟。后续启动会复用已验证的客户端。")
+        self.detail.setStringValue_("只检查已安装的官方客户端和签名。")
         threading.Thread(target=self.prepare, daemon=True).start()
 
     @objc.python_method
@@ -75,11 +73,16 @@ class App(ui.NSObject):
         try:
             paths = provision.prepare(ROOT, report)
         except Exception:
-            self.events.put(("error", current + "时未能完成下载或签名检查。请检查网络和磁盘空间，然后重试。未启动连接。"))
+            self.events.put(("error", current + "时未能检查本机客户端，请重试。"))
+            return
+        found = [provision.CLIENTS[k].name for k, path in paths.items() if path]
+        if not found:
+            self.events.put(("error", "没有找到签名可验证的 Codex、Claude Code 或 Antigravity CLI。未安装任何软件。你仍可在网页手动做卡。"))
             return
         try:
             with server.serve(client_paths=paths, desktop=True) as http:
-                self.events.put(("ready", "点「打开问一圈」，在官网连接这台电脑。已登录的账号会自动跳过。\n\n使用时请保持此窗口打开。关闭窗口会断开网页连接。"))
+                usage = "可用这家订阅做短卡。讨论需要至少两家。" if len(found)==1 else "可以在官网发起讨论或做短卡。"
+                self.events.put(("ready", "已找到 " + "、".join(found) + "。"+ usage + "\n\n使用时请保持此窗口打开。关闭窗口会断开网页连接。"))
                 http.serve_forever()
         except OSError:
             self.events.put(("error", "本机连接端口不可用。请检查是否已有 RunAWay 助手在运行。"))
@@ -95,7 +98,7 @@ class App(ui.NSObject):
             self.progress.setHidden_(True)
             self.title.setStringValue_("助手已就绪" if self.ready else "还没连接")
             self.detail.setStringValue_(message)
-            self.button.setTitle_("打开问一圈" if self.ready else "重试")
+            self.button.setTitle_("打开 RunAWay" if self.ready else "重试")
             self.button.setEnabled_(True)
 
 

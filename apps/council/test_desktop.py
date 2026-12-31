@@ -1,10 +1,6 @@
 """No network, native UI, account or vendor software needed."""
-from dataclasses import replace
-import hashlib
-import io
 from pathlib import Path
 import sys
-import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -15,68 +11,40 @@ import provision
 
 
 class DesktopTests(unittest.TestCase):
-    def test_manifest(self):
-        for cpu in ('arm64', 'x86_64'):
-            clients = provision.manifest(cpu)
-            self.assertEqual(set(clients), {'codex', 'claude', 'antigravity'})
-            self.assertEqual(len({c.team for c in clients.values()}), 3)
-            for c in clients.values():
-                self.assertTrue(c.url.startswith('https://'))
-                self.assertIn(len(bytes.fromhex(c.digest)), (32, 64))
-        with self.assertRaises(ValueError):
-            provision.manifest('other')
-
-    def test_digest_and_vendor_checked_before_install_and_cache_rechecked(self):
+    def test_empty_mac_no_files_created_or_install_processes(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            digest = hashlib.sha256(b'fixture').hexdigest()
-            client = replace(provision.manifest('arm64')['claude'], digest=digest)
-            target = provision.location(root, client)
-            target.parent.mkdir()
-            target.write_bytes(b'old')
-            with patch.object(provision, 'manifest', return_value={'claude': client}), \
-                    patch.object(provision, 'verify', return_value=False) as check, \
-                    patch.object(provision, 'download', side_effect=lambda _, p: p.write_bytes(b'bad')) as fetch:
-                with self.assertRaisesRegex(ValueError, 'Checksum'):
-                    provision.prepare(root, lambda _: None)
-                self.assertEqual(target.read_bytes(), b'old')
-                fetch.side_effect = lambda _, p: p.write_bytes(b'fixture')
-                with self.assertRaisesRegex(ValueError, 'signature'):
-                    provision.prepare(root, lambda _: None)
-                self.assertEqual(target.read_bytes(), b'old')
-                check.side_effect = lambda p, _: p.read_bytes() == b'fixture'
-                for _ in range(2):
-                    self.assertEqual(provision.prepare(root, lambda _: None), {'claude': str(target)})
-                self.assertEqual(fetch.call_count, 3)
-                self.assertEqual(target.stat().st_mode & 0o777, 0o700)
+            root = Path(tmp)/'missing'
+            with patch.object(provision, 'candidates', return_value=[root/'absent']), \
+                    patch.object(provision.subprocess, 'run') as proc:
+                paths = provision.prepare(root, lambda _: None)
+            self.assertEqual(paths, dict(codex=None, claude=None, antigravity=None))
+            self.assertFalse(root.exists())
+            proc.assert_not_called()
 
-    def test_archive_copies_only_the_expected_regular_file(self):
+    def test_symlink_resolved_and_verified_before_cache_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
-            source, target = Path(tmp)/'archive', Path(tmp)/'bin'
-            client = provision.manifest('arm64')['antigravity']
-            for link in (True, False):
-                with tarfile.open(source, 'w:gz') as archive:
-                    entry = tarfile.TarInfo(client.member)
-                    if link:
-                        entry.type = tarfile.SYMTYPE
-                        entry.linkname = 'other'
-                    else:
-                        entry.size = 3
-                    archive.addfile(entry, io.BytesIO(b'bin'))
-                    archive.addfile(tarfile.TarInfo('other'))
-                pinned = replace(client, digest=hashlib.sha512(source.read_bytes()).hexdigest())
-                if link:
-                    with self.assertRaises(ValueError):
-                        provision.unpack(source, target, pinned)
-                else:
-                    provision.unpack(source, target, pinned)
-            self.assertEqual(target.read_bytes(), b'bin')
-            self.assertFalse((Path(tmp)/'other').exists())
+            root = Path(tmp).resolve()
+            binary, link, cached = root/'native', root/'link', root/'cached'
+            binary.touch()
+            link.symlink_to(binary)
+            cached.touch()
+            with patch.object(provision, 'candidates', return_value=[link, cached]), \
+                    patch.object(provision, 'verify', side_effect=lambda path, c: c.filename=='codex' or
+                                 (path==cached and c.filename=='agy')) as check:
+                paths = provision.prepare(root, lambda _: None)
+            self.assertEqual(paths, dict(codex=str(binary), claude=None, antigravity=str(cached)))
+            self.assertEqual(check.call_args_list[0].args, (binary, provision.CLIENTS['codex']))
+
+    def test_only_apple_signature_check_runs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            executable = Path(tmp)/'claude'
+            executable.touch(mode=0o700)
+            with patch.object(provision.subprocess,'run') as proc:
+                proc.return_value.returncode = 1
+                self.assertFalse(provision.verify(executable, provision.CLIENTS['claude']))
+                self.assertEqual(proc.call_args.args[0][0], '/usr/bin/codesign')
+                self.assertIn('com.anthropic.claude-code', proc.call_args.args[0][-2])
 
     def test_preview_is_never_a_public_installer(self):
         with self.assertRaises(ValueError):
             check_release.check(Path('LOCAL-ONLY-arm64.zip'))
-
-
-if __name__ == '__main__':
-    unittest.main()

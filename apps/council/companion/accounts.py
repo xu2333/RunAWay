@@ -53,7 +53,7 @@ def check(name, binary):
 
 def inspect(paths):
     with ThreadPoolExecutor(max_workers=3) as pool:
-        pending = {name: pool.submit(check, name, paths[name]) for name in STATUS}
+        pending = {name: pool.submit(check, name, paths[name]) for name in paths}
         return {name: f.result() for name, f in pending.items()}
 
 
