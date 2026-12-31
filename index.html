@@ -37,23 +37,143 @@ a:hover,a:focus-visible{color:#196486;border-color:currentColor}
 .trial small{margin-left:4px;font:13px/1.4 -apple-system,sans-serif;color:#626d7e}
 @media(max-width:850px){.trial a{top:4px;font-size:14px}}
 @media(max-width:380px){.trial a{left:24px}}
+
+main{position:relative}
+.language{position:absolute;top:clamp(14px,3vh,36px);right:0;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:75px;border:none;background:transparent;color:#196486;font:inherit;font-weight:500;font-size:15px;cursor:pointer;padding:0}
+.language:hover span{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:2px solid #196486;outline-offset:4px}
+
+section{padding:90px 0 86px}
+a b{font-weight:inherit}
+.language[hidden]{display:none}
+html:lang(en) p{text-wrap:balance}
+.work{position:relative;width:fit-content;max-width:100%;margin:0 0 6px;color:#58667a}
+.work summary{font-size:14px;display:flex;align-items:center;gap:9px;min-height:44px;cursor:pointer;list-style:none}
+.work summary::-webkit-details-marker{display:none}
+.work summary:after{content:'';width:6px;height:6px;transform:translateY(2px) rotate(45deg);border-left:1.3px solid currentColor;border-top:1.3px solid currentColor}
+.work[open] summary:after{transform:translateY(-2px) rotate(225deg)}
+.work summary:hover,.work[open] summary{color:#196486}
+.projects{position:absolute;bottom:100%;left:0;z-index:2;width:min(364px,86vw);background:#fffefa;border:1px solid #dce0e4;border-radius:14px;padding:3px 17px;box-shadow:0 10px 38px #26334815,0 2px 5px #26334805;max-height:var(--space,calc(100svh - 80px));overflow:auto}
+.work.below .projects{bottom:auto;top:100%}
+.projects a{display:block;font-size:15px;padding:12px 0;color:#222b39;border:none}
+.projects a+a{border-top:1px solid #e5e7eb}
+.projects a:after{content:none}
+.projects strong{font-size:15px;font-weight:600;line-height:1.5}
+.projects strong:after{content:'↗';font:15px/1 sans-serif;margin-left:7px;color:#196486}
+.projects a:hover strong,.projects a:focus-visible strong{color:#196486}
+.projects span{display:block;color:#515d71;margin-top:4px;font:400 14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-wrap:balance}
+@media(min-width:851px){section p{max-width:51%}}
+@media(min-width:851px) and (max-width:980px){nav a{font-size:16px;gap:8px}nav a span{font-size:13px}}
+@media(max-width:850px){
+ .language{top:10px;font-size:14px}
+ section{padding:16px 0 70px}
+ .work{margin-bottom:4px}
+ .work summary{font-size:13px}
+ .projects{width:min(364px,87vw);padding:2px 15px}
+ .projects a{padding:11px 0}
+}
+@media(max-width:380px){.projects{width:90vw}}
 </style>
 <main>
+<button class="language" type="button" lang="en" hidden>
+  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/></svg>
+  <span>English</span>
+</button>
 <section>
 <h1>Zicheng Xu</h1>
-<p>我在探索人和 Agent 怎样一起工作</p>
-<img src="coast.png" alt="青年盘腿坐在海边的草地上，和小机器人一起展开大地图">
-<h2>最近在做的两个实验</h2>
+<p data-en="I explore how people and agents work together">我在探索人和 Agent 怎样一起工作</p>
+<img src="coast.png" alt="青年盘腿坐在海边的草地上，和小机器人一起展开大地图" data-alt="A young man and a small robot study a map on a grassy hillside above the sea.">
+<h2 data-en="Two experiments I’m running">最近在做的两个实验</h2>
 <ul>
-<li>换个 Agent，我的偏好能被准确传递过去吗？</li>
-<li>三个不同的 Agent 一起讨论，答案会更好吗？</li>
+<li data-en="Can a new agent pick up my preferences accurately?">换个 Agent，我的偏好能被准确传递过去吗？</li>
+<li data-en="Do three agents give better answers after a debate?">三个不同的 Agent 一起讨论，答案会更好吗？</li>
 </ul>
-<div class="trial"><a href="/runaway/">试用 RunAWay <span class="arrow" aria-hidden="true">↗</span><small>实验版</small></a></div>
+<div class="trial"><a href="/runaway/"><b data-en="Try RunAWay">试用 RunAWay</b> <span class="arrow" aria-hidden="true">↗</span><small data-en="Experimental">实验版</small></a></div>
 </section>
+<details class="work">
+<summary data-en="Projects I’ve worked on">参与过的项目</summary>
+<div class="projects">
+<a href="https://research.google/blog/advancing-science-engineering-with-antigravitys-teamwork-feature/"><strong data-en="Antigravity · Teamwork">Antigravity · Teamwork</strong><span data-en="Helped build the multi-agent framework">参与开发多 Agent 协作框架</span></a>
+<a href="https://deepmind.google/blog/advanced-version-of-gemini-with-deep-think-officially-achieves-gold-medal-standard-at-the-international-mathematical-olympiad/"><strong data-en="IMO 2025 · Gemini at gold medal level">IMO 2025 · Gemini 达到金牌水平</strong><span data-en="Key contributor to mathematical reasoning research">核心贡献者，参与数学推理研究</span></a>
+<a href="https://deepmind.google/blog/gemini-achieves-gold-medal-level-at-the-international-collegiate-programming-contest-world-finals/"><strong data-en="ICPC 2025 · Gemini at gold medal level">ICPC 2025 · Gemini 达到金牌水平</strong><span data-en="Key contributor to code solution verification">核心贡献者，参与编程解法验证</span></a>
+</div>
+</details>
 <nav aria-label="站外与站内链接">
-<a href="https://zichengxu.com/shallow-dive/"><span>写作</span>浅入浅出</a>
-<a href="https://github.com/xu2333"><span>代码</span>GitHub</a>
-<a href="https://scholar.google.com/citations?user=CkZ86tAAAAAJ"><span>研究</span>Google Scholar</a>
+<a href="https://zichengxu.com/shallow-dive/"><span data-en="Writing">写作</span><b data-en="Shallow Dive">浅入浅出</b></a>
+<a href="https://github.com/xu2333"><span data-en="Code">代码</span>GitHub</a>
+<a href="https://scholar.google.com/citations?user=CkZ86tAAAAAJ"><span data-en="Research">研究</span>Google Scholar</a>
 </nav>
 </main>
+<script>
+const language = document.querySelector('.language');
+const copy = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
+const art = document.querySelector('img');
+const originalAlt = art.alt;
+const storageKey = 'zichengxu.home.language';
+function showEnglish(en) {
+  document.documentElement.lang = en ? 'en' : 'zh-CN';
+  for (const [el, zh] of copy) el.textContent = en ? el.dataset.en : zh;
+  art.alt = en ? art.dataset.alt : originalAlt;
+  document.querySelector('nav').ariaLabel = en ? 'More links' : '站外与站内链接';
+  language.lang = en ? 'zh-CN' : 'en';
+  language.querySelector('span').textContent = en ? '中文' : 'English';
+}
+let initial = 'zh';
+try { initial = localStorage.getItem(storageKey) || initial; } catch {}
+showEnglish(initial === 'en');
+language.addEventListener('click', () => {
+  const en = document.documentElement.lang !== 'en';
+  showEnglish(en);
+  try { localStorage.setItem(storageKey, en ? 'en' : 'zh'); } catch {}
+});
+language.hidden = false;
+
+const work = document.querySelector('.work');
+const trigger = work.querySelector('summary');
+function placeList() {
+  if (!work.open) return;
+  const {top,bottom} = trigger.getBoundingClientRect();
+  const below = window.innerHeight - bottom;
+  work.classList.toggle('below', below > top);
+  work.style.setProperty('--space', Math.max(top,below) - 10 + 'px');
+}
+work.addEventListener('toggle', placeList);
+window.addEventListener('resize', placeList);
+let hoverOnly = false;
+let closeTimer;
+function closeWork() {
+  clearTimeout(closeTimer);
+  work.open = false;
+  hoverOnly = false;
+}
+work.addEventListener('pointerenter', event => {
+  clearTimeout(closeTimer);
+  if (event.pointerType === 'mouse' && !work.open) {
+    hoverOnly = true;
+    work.open = true;
+  }
+});
+work.addEventListener('pointerleave', event => {
+  if (event.pointerType === 'mouse' && hoverOnly && !work.querySelector('a:focus')) {
+    closeTimer = setTimeout(closeWork, 130);
+  }
+});
+trigger.addEventListener('click', event => {
+  if (hoverOnly && event.detail > 0) event.preventDefault();
+  hoverOnly = false;
+  clearTimeout(closeTimer);
+});
+document.addEventListener('pointerdown', event => {
+  if (!work.contains(event.target)) closeWork();
+});
+document.addEventListener('focusin', event => {
+  if (!work.contains(event.target)) closeWork();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && work.open) {
+    if (work.contains(document.activeElement)) trigger.focus();
+    closeWork();
+  }
+});
+</script>
 </html>
