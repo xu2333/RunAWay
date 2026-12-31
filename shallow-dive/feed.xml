@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel><title>浅入浅出 Shallow Dive</title><link>https://zichengxu.com/shallow-dive/</link><description>浅入浅出系列文章合集</description><language>zh-CN</language>
+<item><title>浅入浅出&lt;Vibe as Work&gt;</title><link>https://zichengxu.com/shallow-dive/vibe-as-work/</link><guid>https://zichengxu.com/shallow-dive/vibe-as-work/</guid>
+<pubDate>Fri, 01 Jan 2027 00:00:00 +0000</pubDate><description>以后“今天没 vibe”是合理的请假理由，反正琐事有 agent 打理；以后“这人不太正常”是合理的录用理由，反正正常由 agent 兜底。</description></item>
 <item><title>浅入浅出&lt;Language as Cash&gt;</title><link>https://zichengxu.com/shallow-dive/language-as-cash/</link><guid>https://zichengxu.com/shallow-dive/language-as-cash/</guid>
 <pubDate>Mon, 12 Oct 2026 00:00:00 +0000</pubDate><description>语言是人类为“脑子不能复制”交的税；agent 的分身之间本可以免税，今天的 multi-agent 却在一家人之间当面点钞。</description></item>
 <item><title>浅入浅出&lt;Action as Debt&gt;</title><link>https://zichengxu.com/shallow-dive/action-as-debt/</link><guid>https://zichengxu.com/shallow-dive/action-as-debt/</guid>
