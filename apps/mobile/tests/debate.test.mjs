@@ -85,7 +85,7 @@ else:print(json.dumps(dict(status='success',response=text)))
   });
   const page=await ctx.newPage();await page.goto(site);
   assert.ok((await page.content()).includes("connect-src 'none'"));
-  await page.getByRole('button',{name:'问一圈'}).click();
+  await page.getByRole('button',{name:'让三个 Agent 一起回答'}).click();
   const question='测试讨论：保留周六还是周日？';
   await page.getByRole('heading',{name:'连接你自己的订阅'}).waitFor();
   await page.setViewportSize({width:375,height:770});
@@ -124,6 +124,14 @@ else:print(json.dumps(dict(status='success',response=text)))
   });
   await mac.setViewportSize({width:375,height:780});
   const macFile=mac.waitForEvent('download');
+  await mac.getByRole('button',{name:'找不到 RunAWay？'}).waitFor();
+  assert.equal(await mac.locator('#actions > *').count(),2);
+  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git|做卡|两家起|下载/);
+  await mac.getByRole('button',{name:'找不到 RunAWay？'}).click();
+  assert.doesNotMatch(await mac.locator('main').innerText(),/快捷指令|Python|Git/);
+  await mac.getByRole('button',{name:'先看一个例子'}).click();
+  await mac.getByText(/不会发送问题/).waitFor();
+  await mac.getByRole('button',{name:'高级设置'}).click();
   await mac.getByRole('link',{name:'下载 Mac 快捷指令'}).click();
   const shortcut=await macFile;
   assert.equal(shortcut.suggestedFilename(),'RunAWay.shortcut');

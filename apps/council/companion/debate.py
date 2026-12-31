@@ -1,4 +1,4 @@
-"""One question, three independent answers, three replies and one decision."""
+"""One question, two or three participants and one decision."""
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -24,30 +24,39 @@ PERSONAL = ("\npreferences 是用户曾确认带入的短卡。只采用与本�
             "不要照抄卡片或披露无关信息。")
 
 
-def run(question, secretary, invoke, update, card=None):
-    def call(name, prompt):
-        try:
-            answer = invoke(name, prompt)
-            if not isinstance(answer, str) or not answer.strip() or len(answer) > ANSWER_LIMIT:
-                raise ValueError("invalid response")
-            return answer.strip()
-        except Exception:
-            raise RuntimeError(NAMES[name] + " 未能返回有效答复。请检查客户端登录、模型权限和订阅余量。") from None
+def call(invoke, name, prompt):
+    try:
+        answer = invoke(name, prompt)
+        if not isinstance(answer, str) or not answer.strip() or len(answer) > ANSWER_LIMIT:
+            raise ValueError("invalid response")
+        return answer.strip()
+    except Exception:
+        raise RuntimeError(NAMES[name] + " 未能返回有效答复。请检查客户端登录、模型权限和订阅余量。") from None
 
+
+def run(question, secretary, invoke, update, card=None, participants=tuple(MODELS)):
+    dual = len(participants) == 2
+    group = "两家" if dual else "三家"
     def wave(prompt):
         with ThreadPoolExecutor(max_workers=3) as pool:
-            pending = {name: pool.submit(call, name, prompt(name)) for name in MODELS}
+            pending = {name: pool.submit(call, invoke, name, prompt(name)) for name in participants}
             return {name: future.result() for name, future in pending.items()}
 
-    update("三家正在独立回答")
+    update(group + "正在独立回答")
     answers = wave(lambda _: make_prompt(INDEPENDENT, question=question))
-    update("三家正在回应彼此的意见", answers=answers)
-    replies = wave(lambda name: make_prompt(RESPOND, question=question, you=name, answers=answers))
+    update(group + "正在回应彼此的意见", answers=answers)
+    instruction = RESPOND.replace("三份", "两份").replace("另外两家", "另一家") if dual else RESPOND
+    replies = wave(lambda name: make_prompt(instruction, question=question, you=name, answers=answers))
     update("秘书正在整理结论", replies=replies)
+    summarize(question, secretary, invoke, update, answers, replies, card)
+
+
+def summarize(question, secretary, invoke, update, answers, replies, card):
     context = dict(question=question, answers=answers, replies=replies)
     if card:
         context["preferences"] = card
-    raw = call(secretary, make_prompt(CLOSE + (PERSONAL if card else ""), **context))
+    instruction = CLOSE.replace("三份", "两份") if len(answers)==2 else CLOSE
+    raw = call(invoke, secretary, make_prompt(instruction + (PERSONAL if card else ""), **context))
     block = raw.splitlines()
     if len(block) > 2 and block[0].strip() in ('```json', '```') and block[-1].strip() == '```':
         raw_json = '\n'.join(block[1:-1])

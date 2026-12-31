@@ -78,7 +78,7 @@ with server.serve(client_paths=paths,desktop=True) as http:
   };
   await page.goto(site);
   await page.evaluate(()=>localStorage.setItem('runaway.desktop.paired','1'));
-  await button('从对话做短卡').click();
+  await button('让新 Agent 了解我的偏好').click();
   await input().fill(sample.dialogue);
   await button('用这段对话').click();
   await pair('codex');
@@ -136,7 +136,7 @@ with server.serve(client_paths=paths,desktop=True) as http:
   await button('删除短卡').click();
   assert.equal(await page.evaluate(()=>localStorage.getItem('runaway.personal.v1')),null);
   await writeFile(join(tmp,'response'),'{}');
-  await button('从对话做短卡').click();
+  await button('从旧对话提炼偏好').click();
   await input().fill(sample.dialogue);
   await button('用这段对话').click();
   await button('自动提炼').click();

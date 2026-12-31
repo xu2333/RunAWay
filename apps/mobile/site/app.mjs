@@ -279,12 +279,19 @@ function route(){
   if(connectedPage() && location.hash!=='#card')return ask.open();
   if(location.hash==='#ask'||location.hash==='#accounts')return location.replace('./ask.html'+location.hash);
   if(location.hash==='#card')return source();
-  screen('你想做什么？','用平时的 AI 聊天工具，把对话做成短卡，或一起讨论一个问题。',true);
-  action('从对话做短卡',()=>{
+  screen('你想做什么？','',true);
+  function entry(title,description,fn){
+    const button=action('',fn);
+    button.className='entry';
+    button.setAttribute('aria-label',title);
+    append('strong',button,title);
+    append('small',button,description);
+  }
+  entry('让新 Agent 了解我的偏好','贴一段旧对话，提炼出一张偏好卡。下次换个助手，也不用从头交代。',()=>{
     if(location.origin==='https://zichengxu.com')location.href='./ask.html#card';
     else location.hash='card';
   });
-  action('问一圈',()=>{location.href='./ask.html';});
+  entry('让三个 Agent 一起回答','问一次，ChatGPT、Claude 和 Gemini 各自回答、互相讨论，最后用三句话总结。',()=>{location.href='./ask.html';});
   if(savedCard()){
     const notes=byId('notes');
     const clear=append('a',notes,'删除本浏览器保存的短卡');clear.href='#forget';

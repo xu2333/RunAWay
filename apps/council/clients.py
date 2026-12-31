@@ -10,6 +10,41 @@ import tempfile
 MODELS = {"codex": "gpt-6.2-sol", "claude": "claude-opus-5-5", "antigravity": "gemini-4-neon-medium"}
 
 
+# Trusted catalog. Auto preserves the original model and native effort defaults.
+LEVELS = ["low", "medium", "high", "xhigh", "max"]
+CATALOG = {
+    "codex": {
+        "gpt-6.2-sol": ["GPT-6.2 Sol", LEVELS + ["ultra"]],
+        "gpt-6.3-astra": ["GPT-6.3 Astra", LEVELS + ["ultra"]],
+        "gpt-6.1-sol": ["GPT-6.1 Sol", LEVELS + ["ultra"]],
+    },
+    "claude": {
+        "claude-opus-5-5": ["Opus 5.5", LEVELS],
+        "sonnet": ["Sonnet", LEVELS[:3]],
+    },
+    "antigravity": {
+        "gemini-4-neon": ["Neon", LEVELS[:4]],
+        "gemini-4-carbon": ["Carbon", LEVELS[:3]],
+        "gemini-helium": ["Helium", LEVELS[:4]],
+        "gemini-4-hydrogen": ["Hydrogen", LEVELS[:4]],
+    },
+}
+
+
+def resolve(provider, choice):
+    options = CATALOG[provider]
+    if not isinstance(choice, dict) or set(choice) != {"model", "effort"}:
+        raise ValueError("请检查模型设置。")
+    model, effort = choice["model"], choice["effort"]
+    if model == "auto":
+        model = next(iter(options))
+    if not isinstance(model, str) or model not in options or effort not in ["auto", *options[model][1]]:
+        raise ValueError("模型或推理强度不可用，请重新选择。")
+    if provider == "antigravity":
+        return model + "-" + ("medium" if effort == "auto" else effort), None
+    return model, None if effort == "auto" else effort
+
+
 def find_clients():
     paths = {name: shutil.which(binary) for name, binary in
              [("codex", "codex"), ("claude", "claude"), ("antigravity", os.getenv("RUNAWAY_AGY", "agy"))]}
@@ -25,9 +60,9 @@ def subscription_env():
     return env
 
 
-def call_subscription(clients, provider, prompt):
+def call_subscription(clients, provider, prompt, choice=None):
     env = subscription_env()
-    model = MODELS[provider]
+    model, effort = (MODELS[provider], None) if choice is None else resolve(provider, choice)
     with tempfile.TemporaryDirectory(prefix="runaway-council-") as tmp:
         # A clean, empty workspace. Invoking /usr/bin/git here would prompt
         # for Xcode Command Line Tools on an otherwise stock Mac.
@@ -39,6 +74,8 @@ def call_subscription(clients, provider, prompt):
         if provider == "codex":
             args = ["exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check", "-m", model,
                     "--sandbox", "read-only", "--enable", "skip_host_skill_discovery"]
+            if effort:
+                args += ["-c", f'model_reasoning_effort="{effort}"']
             for config in ('web_search="disabled"', 'approval_policy="never"', 'mcp_servers={}',
                            'memories.use_memories=false', 'memories.generate_memories=false'):
                 args += ["-c", config]
@@ -49,7 +86,10 @@ def call_subscription(clients, provider, prompt):
         elif provider == "claude":
             args = ["-p", "--model", model, "--output-format", "json", "--no-session-persistence",
                     "--setting-sources", "project", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
-                    "--disable-slash-commands", "--tools", "", "--", prompt]
+                    "--disable-slash-commands", "--tools", ""]
+            if effort:
+                args += ["--effort", effort]
+            args += ["--", prompt]
         else:
             args = ["--sandbox", "--disable-slash-commands", "--output-format", "json", "--model", model,
                     "--print-timeout", "180s", "--print", prompt]
@@ -70,7 +110,8 @@ def call_subscription(clients, provider, prompt):
             if data.get("subtype") != "success" or data.get("is_error"):
                 raise ValueError("Claude session failed")
             if data.get("modelUsage") and model not in data["modelUsage"]:
-                if not all(key.startswith(model + "-") for key in data["modelUsage"]):
+                expected = "claude-sonnet" if model == "sonnet" else model
+                if not all(key.startswith(expected + "-") for key in data["modelUsage"]):
                     raise ValueError("unexpected Claude model")
             return data["result"]
         if str(data.get("status", "")).strip().casefold() not in {"success", "ok", "completed"}:

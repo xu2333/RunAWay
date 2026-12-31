@@ -8,7 +8,7 @@
 
 Experimental: **real-person fidelity is unverified**. A prompt is a revisable hypothesis about your preferences, not an identity or permission to act.
 
-**[问一圈 · Ask three models](https://zichengxu.com/ask.html)**　首次连接电脑，在官方客户端登录 ChatGPT、Claude 和 Gemini。之后在网页输入问题，点一次「问一圈」，等三家独立回答、互读回应，再看秘书的三句话总结。[安装与用量](apps/council/companion/README.md)
+**[问一圈 · Ask your Agents](https://zichengxu.com/runaway/ask.html)**　使用本机已有的官方客户端。两家或三家各自回答、互读回应，最后由秘书用三句话总结。只有一家也能做短卡。[连接与用量](apps/council/companion/README.md)
 
 ## Run the web app locally (Node.js 22+)
 
