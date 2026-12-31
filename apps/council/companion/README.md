@@ -1,8 +1,8 @@
 # Ask three models from RunAWay
 
-Open [问一圈](https://zichengxu.com/ask.html) on your own Mac or Linux computer. The original [#ask](https://zichengxu.com/#ask) link still works.
+Open [问一圈](https://zichengxu.com/runaway/ask.html) on your own Mac or Linux computer. The original [#ask](https://zichengxu.com/#ask) link still works.
 
-If you already have the [local Mac helper](desktop/README.md), open it and [connect it here](https://zichengxu.com/ask.html?mac=1). Skip directly to step 3. The following setup is for the shortcut and manual versions.
+If you already have the [local Mac helper](desktop/README.md), open it and [connect it here](https://zichengxu.com/runaway/ask.html?mac=1). Skip directly to step 3. The following setup is for the shortcut and manual versions.
 
 1. Install Git, Python 3.9+ and current versions of [Codex](https://developers.openai.com/codex/auth/), [Claude Code](https://code.claude.com/docs/en/authentication) and [Antigravity CLI](https://antigravity.google/docs/install/?tab=cli). The commands are `codex`, `claude` and `agy`. If needed, set `RUNAWAY_AGY` to the absolute path of the executable.
 2. On a Mac, click **下载 Mac 快捷指令**, open the file in Chrome downloads and review it before adding it under the name RunAWay. Return to Chrome and click **启动 RunAWay**. Confirm the system prompt and return to the tab. Shortcuts needs permission to [run scripts](https://support.apple.com/guide/shortcuts-mac/advanced-shortcuts-settings-apdfeb05586f/mac). The website cannot grant this permission or install clients. Only use a shortcut you trust. A shortcut session ends after the last disconnect or five minutes without a first pairing. You can also stop it in the menu bar.
@@ -11,9 +11,15 @@ If you already have the [local Mac helper](desktop/README.md), open it and [conn
 3. Click **连接这台电脑**. In the local confirmation tab choose your secretary. Verify your plans, turn off metered usage and automatic top-ups and then allow the connection. Allow local network access in Chrome if prompted. The page shows the next account that needs attention. Complete sign-in in the provider's own browser flow. If the browser does not open, run the suggested login command in another terminal and check again.
 4. Enter a question and click **问一圈**. The same page displays progress, the conclusion and both rounds. Refreshing checks the existing job. Use **管理连接** to disconnect or change the secretary by pairing again. In manual mode stop the connector with Ctrl+C.
 
+## Select models or repeat just the summary
+
+A compatible helper shows **Auto** below each signed-in provider. Select a model and reasoning effort, then choose **完成**. Auto uses the existing recommended model and its default effort. The helper supplies a preset list. It cannot verify model access or paid usage settings. This browser remembers choices per provider across accounts. Check them when switching accounts. Extraction uses the selected secretary's settings.
+
+If the last call fails after both rounds finish, **只重新总结** makes one additional call with the original secretary, settings, question, optional card and six responses. Refreshing the same tab does not spend a call. Starting a new task, disconnecting, session expiry or closing the helper ends access to the retry. Earlier failures do not offer it. An existing helper without these controls needs an update.
+
 ## Use a card in discussions
 
-Choose [从对话做短卡](https://zichengxu.com/ask.html#card) or [start with an installed Mac helper](https://zichengxu.com/ask.html?mac=1#card). Update older helpers first. Shortcut users need to download the new signed shortcut because the launcher checks the connector digest. Select a conversation, pair once and review the displayed excerpt. Remove sensitive information before sending. **自动提炼** sends it and the standard extraction instructions to your chosen secretary once. The other two subscriptions are needed only for discussion. The reply must pass the same evidence, source and length checks as manual import. A failure leaves the previous card alone. Keep the tab open until it finishes.
+Choose [让新 Agent 了解我的偏好](https://zichengxu.com/runaway/ask.html#card) or [start with an installed Mac helper](https://zichengxu.com/runaway/ask.html?mac=1#card). Update older helpers first. Shortcut users need to download the new signed shortcut because the launcher checks the connector digest. Select a conversation, pair once and review the displayed excerpt. Remove sensitive information before sending. **自动提炼** sends it and the standard extraction instructions to your chosen secretary once. The other two subscriptions are needed only for discussion. The reply must pass the same evidence, source and length checks as manual import. A failure leaves the previous card alone. Keep the tab open until it finishes.
 
 Read the portable prompt, then click **用这张卡问一圈** to replace the single saved card. The browser keeps the prompt (up to 768 characters) and secretary identifier in local storage until deleted. Anyone using this browser profile can read it. The binding is to the provider, not an account identity. Delete it before sharing the computer or switching accounts. No transcript, evidence archive or extraction result is saved there. Provider clients may keep their own records.
 
@@ -25,7 +31,7 @@ Pairing gives the website a random local capability for up to 12 hours. It is ke
 
 The local process calls the user's unmodified official clients. Each provider receives the question, then all three initial answers. The secretary also receives all three responses. RunAWay never asks for a provider password, OAuth code, token or API key. The website receives coarse login states. Only the local client runs login and handles its own credentials. See [Claude Code authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance) and [Google plan settings](https://antigravity.google/docs/plans/).
 
-Each discussion starts up to seven fresh calls to GPT-6.2 Sol, Claude Opus 5.5 and Gemini 4 Neon Medium, with a 180-second limit per call. There are no automatic retries or API fallbacks. Unknown or unsupported sign-in states block submission. A supported login does not prove that the model is included, that quota remains or that paid overages are off. Check those settings in each provider account before allowing access. A failed round stops the next one. If the secretary misses the three-sentence format, the full answer appears with a notice.
+By default, each discussion starts up to seven fresh calls to GPT-6.2 Sol, Claude Opus 5.5 and Gemini 4 Neon Medium, with a 180-second limit per call. There are no automatic retries or API fallbacks. Unknown or unsupported sign-in states block submission. A supported login does not prove that the model is included, that quota remains or that paid overages are off. Check those settings in each provider account before allowing access. A failed round stops the next one. If the secretary misses the three-sentence format, the full answer appears with a notice.
 
 ## Offline verification
 

@@ -85,7 +85,7 @@ else:print(json.dumps(dict(status='success',response=text)))
   });
   const page=await ctx.newPage();await page.goto(site);
   assert.ok((await page.content()).includes("connect-src 'none'"));
-  await page.getByRole('button',{name:'问一圈'}).click();
+  await page.getByRole('button',{name:'让三个 Agent 一起回答'}).click();
   const question='测试讨论：保留周六还是周日？';
   await page.getByRole('heading',{name:'连接你自己的订阅'}).waitFor();
   await page.setViewportSize({width:375,height:770});

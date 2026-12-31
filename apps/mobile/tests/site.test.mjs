@@ -20,7 +20,7 @@ async function visit(t){
   const page=await ctx.newPage();
   await page.goto('http://127.0.0.1:'+server.address().port);
   await check(page,'你想做什么？');
-  await page.getByRole('button',{name:'从对话做短卡'}).click();
+  await page.getByRole('button',{name:'让新 Agent 了解我的偏好'}).click();
   return {page,ctx};
 }
 async function check(page,title){

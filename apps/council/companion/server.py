@@ -8,15 +8,30 @@ from pkgutil import get_data
 from threading import Lock, Thread
 
 import accounts
-from clients import call_subscription
-from debate import NAMES, QUESTION_LIMIT, run
+from clients import CATALOG, call_subscription, resolve
+from debate import NAMES, QUESTION_LIMIT, run, summarize
 
 PORT = 8784
 HOST = f"127.0.0.1:{PORT}"
 LOCAL = "http://" + HOST
 SITE = "https://zichengxu.com"
-ROUTES = {"/v2/ready", "/v2/accounts", "/v2/login", "/v2/ask", "/v2/extract", "/v2/status", "/v2/disconnect"}
+ROUTES = {"/v2/ready", "/v2/accounts", "/v2/login", "/v2/ask", "/v2/summarize", "/v2/extract", "/v2/status", "/v2/disconnect"}
 ASSETS = {"/": ("index.html", "text/html"), "/ui.js": ("ui.js", "text/javascript"), "/style.css": ("style.css", "text/css")}
+
+
+def selections(data, allowed):
+    choices = data.pop("choices", {})
+    if not isinstance(choices, dict) or not set(choices).issubset(allowed):
+        raise ValueError("请检查模型设置。")
+    for provider, choice in choices.items():
+        resolve(provider, choice)
+    return choices
+
+
+def invoke(paths, name, prompt, choices):
+    if choices and name in choices:
+        return call_subscription(paths, name, prompt, choices[name])
+    return call_subscription(paths, name, prompt)
 
 
 class Sessions:
@@ -43,21 +58,32 @@ class Sessions:
         if session["expires"] <= time.monotonic() or not any(value is session for value in self.data.values()):
             raise ValueError("连接已断开，请重新连接。")
 
-    def reserve(self, session, seq, stage):
+    def reserve(self, session, seq, stage, retry=False):
         with self.lock:
             self.ensure_active(session)
             if seq != session["seq"] + 1:
                 raise ValueError("这次请求已经处理过，请刷新查看。")
             if self.login or self.busy():
                 raise ValueError("本机已有登录或讨论正在进行。")
-            session.update(seq=seq, job={"stage": stage, "done": False})
+            if retry:
+                if "retry" not in session or not session["job"].get("canRetry"):
+                    raise ValueError("没有可重新总结的讨论。")
+                job = session["job"]
+                job.pop("canRetry")
+                job.pop("failed")
+            else:
+                job = {}
+            saved = session.pop("retry", None)
+            job.update(stage=stage, done=False)
+            session.update(seq=seq, job=job)
+            return saved
 
-    def extract(self, session, seq, prompt, paths):
+    def extract(self, session, seq, prompt, paths, choices=None):
         # One synchronous response. Never retain the transcript or quotes in /status.
         name = session["secretary"]
         self.reserve(session, seq, "正在提炼短卡")
         try:
-            answer = call_subscription(paths, name, prompt)
+            answer = invoke(paths, name, prompt, choices)
             if not isinstance(answer, str) or not answer.strip() or len(answer.encode()) > 512000:
                 raise ValueError()
             return answer
@@ -67,19 +93,33 @@ class Sessions:
             with self.lock:
                 session["job"] = {}
 
-    def start(self, session, seq, question, paths, card=None):
-        self.reserve(session, seq, "正在开始")
+    def start(self, session, seq, question, paths, card=None, choices=None, *, retry=False):
+        saved = self.reserve(session, seq, "秘书正在重新总结" if retry else "正在开始", retry)
+        if retry:
+            question, card, choices = saved
         if card:
             with self.lock:
                 session["job"]["personalized"] = True
 
         def update(stage, **fields):
             with self.lock:
-                session["job"].update(stage=stage, **fields)
+                job = session["job"]
+                if fields.get("failed") and "replies" in job:
+                    # Never expose the question, card or retry payload through /status.
+                    session["retry"] = (question, card, choices)
+                    fields["canRetry"] = True
+                job.update(stage=stage, **fields)
+
+        def call(name, prompt):
+            return invoke(paths, name, prompt, choices)
 
         def work():
             try:
-                run(question, session["secretary"], lambda name, prompt: call_subscription(paths, name, prompt), update, card)
+                if retry:
+                    job = session["job"]
+                    summarize(question, session["secretary"], call, update, job["answers"], job["replies"], card)
+                else:
+                    run(question, session["secretary"], call, update, card)
             except RuntimeError as error:
                 update(str(error), done=True, failed=True)
             except Exception:
@@ -178,7 +218,7 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                         del sessions.data[key]
                         return self.reply(200, {})
                     if self.path == "/v2/status":
-                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"], cardVersion=1))
+                        return self.reply(200, dict(seq=s["seq"], job=s["job"], secretary=s["secretary"], cardVersion=1, catalog=CATALOG))
                 paths = accounts.clients() if client_paths is None else client_paths
                 if self.path == "/v2/accounts":
                     # A login may finish while the three probes run. If it was active
@@ -195,7 +235,15 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                     if set(data) != {"provider"} or name not in NAMES or accounts.check(name, paths[name]) != "signedOut":
                         raise ValueError("请刷新账号状态。")
                     sessions.login_at(s, name, paths[name])
+                elif self.path == "/v2/summarize":
+                    if set(data) != {"seq"} or type(data["seq"]) is not int:
+                        raise ValueError()
+                    name = s["secretary"]
+                    if accounts.check(name, paths[name]) != "ready":
+                        return self.reply(409, {"error": "请检查秘书的订阅登录。"})
+                    sessions.start(s, data["seq"], None, paths, retry=True)
                 elif self.path == "/v2/extract":
+                    choices = selections(data, {s["secretary"]})
                     if set(data) != {"seq", "secretary", "prompt"} or type(data["seq"]) is not int:
                         raise ValueError()
                     name, prompt = s["secretary"], data["prompt"]
@@ -205,9 +253,10 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                         raise ValueError("提炼请求太长，请缩短对话。")
                     if accounts.check(name, paths[name]) != "ready":
                         return self.reply(409, {"error": "请检查秘书的订阅登录。"})
-                    answer = sessions.extract(s, data["seq"], prompt, paths)
+                    answer = sessions.extract(s, data["seq"], prompt, paths, choices)
                     return self.reply(200, {"answer": answer})
                 elif self.path == "/v2/ask":
+                    choices = selections(data, NAMES)
                     if set(data) not in ({"question", "seq"}, {"question", "seq", "card", "secretary"}) or type(data["seq"]) is not int:
                         raise ValueError()
                     question = data["question"]
@@ -219,7 +268,7 @@ def serve(sessions=None, *, client_paths=None, desktop=False):
                         raise ValueError("请检查短卡和秘书是否匹配。")
                     if set(accounts.inspect(paths).values()) != {"ready"}:
                         return self.reply(409, {"error": "请重新检查三家登录方式。"})
-                    sessions.start(s, data["seq"], question.strip(), paths, card)
+                    sessions.start(s, data["seq"], question.strip(), paths, card, choices)
                 self.reply(202, {"ok": True})
             except (TypeError, ValueError, RecursionError) as err:
                 self.reply(400, {"error": str(err) if type(err) is ValueError and err.args else "请求无效。"})

@@ -1,5 +1,6 @@
 // The website receives a short-lived local session capability, never provider credentials.
 
+import {modelPicker,modelPayload} from './models.mjs';
 import {savedCard,enableCard,forgetCard} from './personal.mjs';
 
 const macBundle=RUNAWAY_MAC_BUNDLE;
@@ -12,7 +13,7 @@ const commands={codex:'codex login',claude:'claude auth login --claudeai',antigr
 const valid=t=>typeof t==='string'&&/^[0-9a-f]{64}$/.test(t);
 
 export function createAsk({screen,append,action,textarea,content,actions,status,notes}){
-  let desktop,base,id,cardFlow=null,cardVersion=0;
+  let desktop,base,id,cardFlow=null,cardVersion=0,catalog=null;
   // Stay in the same document while pairing so a transcript never needs browser storage.
   function changeHelper(search){
     if(!cardFlow)return location.assign('./ask.html'+search);
@@ -50,33 +51,59 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   // Store only the random basename suffix. Never paste arbitrary storage into a command.
   const fileKey='runaway.connector.download';
   const macKey='runaway.mac.paired';
-  function desktopSteps(){
-    show('连接 Mac 助手','打开 RunAWay，等窗口显示「助手已就绪」再连接。首次打开时请点「下载并继续」。');
-    append('p',content,'如果 Chrome 询问是否允许访问本地网络，请点「允许」。随后在本机确认订阅，已登录的账号会自动跳过。');
+  function desktopSteps(wait=false){
+    const g=show('连接 Mac 助手',wait?'解压后把 RunAWay 拖到「应用程序」，打开并点「下载并继续」。':'打开 RunAWay，等窗口显示「助手已就绪」再连接。');
+    append('p',content,'如果 Chrome 询问是否允许访问本地网络，请点「允许」。');
     action('连接这台电脑',()=>pair('desktop'));
     action('遇到问题',()=>{
       show('检查本机助手','请保持 RunAWay 窗口打开，允许 Chrome 连接本地网络。下载中断可在助手里点「重试」。');
-      action('返回连接',desktopSteps);
-      action('其他方式',()=>changeHelper('?manual=1'));
+      action('返回连接',()=>desktopSteps());
+      if(macBundle)action('重新下载',downloadDesktop);
+      else action('其他方式',()=>changeHelper('?manual=1'));
     });
-    append('p',notes,'请在三家官方页面完成登录。官网不接收密码、验证码或 API key。');
+    append('p',notes,'连接后，只需登录还没登录的账号。密码和验证码只在官方页面填写。');
+    if(!wait)return;
+    status.textContent='等待助手启动…';
+    let tries=0;
+    async function poll(){
+      if(g!==generation)return;
+      try{
+        const r=await fetch(base+'/v2/ready',{method:'POST',redirect:'error',credentials:'omit',
+          headers:{'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(3000)});
+        if(r.ok && (await r.json()).ready && g===generation){
+          status.textContent='助手已就绪，可以连接了。';return;
+        }
+      }catch{}
+      if(g!==generation)return;
+      if(++tries<60)timer=setTimeout(poll,3000);
+      else status.textContent='助手准备好后，点「连接这台电脑」。';
+    }
+    timer=setTimeout(poll,2000);
   }
   function downloadDesktop(){
-    show('让三个 AI 一起回答','下载一次 Mac 助手。用你自己的 ChatGPT、Claude 和 Gemini 订阅，无需 API key。');
-    const list=append('ol',content);list.className='launchSteps';
-    append('li',list,'打开下载的压缩包，把 RunAWay 拖到「应用程序」并打开。');
-    append('li',list,'点「下载并继续」。助手会自动准备三家官方客户端。');
-    const g=generation;
-    const link=append('a',actions,'下载 Mac 助手');
-    link.href='./'+macBundle;link.download=macBundle;
-    // A navigation here can cancel a download still in flight in Chrome.
-    link.onclick=()=>setTimeout(()=>{
+    const g=show('先装好 Mac 助手','只需安装一次，就能用这台 Mac 上的订阅，无需 API key。');
+    const list=append('ol',content);list.className='installSteps';
+    for(const [title,detail] of [
+      ['打开下载的压缩包','把 RunAWay 拖到「应用程序」，双击打开。'],
+      ['点「下载并继续」','助手会自动安装三家官方客户端。'],
+      ['回到这里连接','选择谁来总结，再登录还没登录的账号。']
+    ]){
+      const li=append('li',list);
+      append('strong',li,title);append('small',li,detail);
+    }
+    function afterDownload(){
       if(g!==generation)return;
       history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
-      selectHelper();desktopSteps();
-    },0);
-    action('已经安装',()=>changeHelper('?mac=1'));
-    append('p',notes,'适用于 Apple 芯片 Mac，请留出 1.5 GB 空间。无需终端或快捷指令。');
+      selectHelper();desktopSteps(true);
+    }
+    const link=append('a',actions,'下载 Mac 助手');
+    link.href='./'+macBundle;link.download=macBundle;
+    link.onclick=()=>setTimeout(afterDownload,0);
+    action('已安装，直接连接',()=>{
+      history.replaceState(null,'','./ask.html?mac=1'+(cardFlow?'#card':''));
+      selectHelper();pair('desktop');
+    });
+    append('p',notes,'适用于 Apple 芯片 Mac · 请预留 1.5 GB 空间'+(macBundle.startsWith('LOCAL-')?' · 仅本机预览':''));
   }
   async function architecture(){
     try{return (await navigator.userAgentData?.getHighEntropyValues(['architecture']))?.architecture;}
@@ -89,7 +116,11 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         return changeHelper('?mac=1');
     }catch{}
     if(!/Mac/.test(navigator.platform)||navigator.maxTouchPoints>1)return manual();
-    if(macBundle && location.search!=='?manual=1' && (await architecture())==='arm')return downloadDesktop();
+    if(macBundle && location.search!=='?manual=1'){
+      const g=generation,arch=await architecture();
+      if(g!==generation)return;
+      if(arch==='arm')return downloadDesktop();
+    }
     let paired=false;
     try{paired=localStorage.getItem(macKey)==='1';}catch{}
     if(paired)return launchMac(true);
@@ -226,19 +257,20 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
     window.addEventListener('message',receive);
     detach=()=>window.removeEventListener('message',receive);
   }
-  function providers(states){
+  function providers(states,editable=false){
     const group=append('div',content);group.className='providers';
     for(const [key,name] of Object.entries(names)){
       const item=append('div',group);item.className=states[key];
       append('strong',item,name);
       append('span',item,labels[states[key]]||'待连接');
+      if(editable && catalog?.[key])modelPicker(item,key,name,catalog[key]);
     }
   }
   async function open(){
     selectHelper();
     if(window.top!==window.self||location.origin!=='https://zichengxu.com'){
       show('请打开官网','本机订阅只向官网的独立标签页开放。');
-      const link=append('a',actions,'在官网问一圈');link.href='https://zichengxu.com/#ask';link.target='_blank';link.rel='noopener noreferrer';return;
+      const link=append('a',actions,'在官网问一圈');link.href='https://zichengxu.com/runaway/ask.html';link.target='_blank';link.rel='noopener noreferrer';return;
     }
     if(!valid(sessionStorage.getItem(id)))return setup();
     const g=show('正在连接','检查本机状态，不会发出问题。');
@@ -246,6 +278,7 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       const state=await request('status');
       if(g!==generation)return;
       cardVersion=state.cardVersion??0;
+      catalog=state.catalog??null;
       if(cardFlow){
         if(state.job.stage && !state.job.done){
           show('本机助手正在工作','等当前任务结束后再提炼，未发送新请求。');
@@ -338,13 +371,15 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   function confirmCard(seq,secretary){
     const flow=cardFlow;
     const g=show('用 '+names[secretary]+' 提炼短卡','下方对话只发给这位秘书，使用 1 次订阅。请先移除敏感信息。');
+    if(catalog?.[secretary])modelPicker(content,secretary,names[secretary],catalog[secretary]);
     append('pre',content,flow.excerpt).className='excerpt';
     action('自动提炼',async()=>{
       if(g!==generation)return;
       actions.replaceChildren();
+      content.querySelector('.modelPicker')?.setAttribute('disabled','');
       status.textContent='秘书正在提炼，请保留本页。不会自动重试。';
       try{
-        const {answer}=await request('extract',{seq:seq+1,prompt:flow.prompt,secretary});
+        const {answer}=await request('extract',{seq:seq+1,prompt:flow.prompt,secretary,...modelPayload(catalog,[secretary])});
         if(g!==generation)return;
         flow.accept(answer);
         cardFlow=null;
@@ -376,7 +411,8 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
   }
   function compose(seq,states,secretary){
     const g=show('问一圈','三家各自回答，再互读并回应。最后由 '+names[secretary]+' 用三句话总结。');
-    providers(states);
+    providers(states,true);
+    if(!catalog)append('p',content,'当前助手使用默认模型。更新助手后可以选择模型和推理强度，也能单独重试总结。');
     const saved=savedCard();
     const card=cardVersion===1 && saved?.secretary===secretary?saved:null;
     if(card){
@@ -396,23 +432,27 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
         compose(seq,states,secretary);
         status.textContent='本机短卡已更改，请确认后再提问。';return;
       }
+      content.querySelectorAll('.modelPicker').forEach(button=>button.disabled=true);
       field.disabled=true;settings.hidden=true;actions.replaceChildren();status.textContent='正在核对登录并提交…';
       try{
-        await request('ask',{question,seq:seq+1,...(useCard?{card:card.text,secretary}:{})});
+        await request('ask',{question,seq:seq+1,...modelPayload(catalog,Object.keys(names)),...(useCard?{card:card.text,secretary}:{})});
         if(g!==generation)return;
         draft='';await open();
       }catch(e){if(g===generation)failed(e);}
     }
     action('问一圈',()=>submit(Boolean(card)));
     if(card)action('这次不带卡',()=>submit(false));
-    else if(!saved && cardVersion===1)action('从对话做短卡',()=>{location.hash='card';});
+    else if(!saved && cardVersion===1)action('从旧对话提炼偏好',()=>{location.hash='card';});
     if(saved){
       const manage=append('a',notes,'查看或删除短卡');manage.href='#manage';manage.className='manage';
       manage.onclick=e=>{e.preventDefault();if(!field.disabled)manageCard(seq,states,secretary);};
     }
   }
   function result({job,seq,secretary}){
-    const g=show(job.conclusion?'秘书结论':job.failed?'讨论未完成':'问一圈',names[secretary]+' 总结 · '+job.stage);
+    const retry=job.failed && job.canRetry;
+    const g=show(retry?'只差最后的总结':job.conclusion?'秘书结论':job.failed?'讨论未完成':'问一圈',
+      retry?'已保留三份初答和三份回应。重试只调用 '+names[secretary]+' 一次。':names[secretary]+' 总结 · '+job.stage);
+    if(retry)append('p',notes,job.stage);
     if(job.personalized&&job.conclusion)append('p',notes,'已向秘书提供短卡。是否采用取决于问题。');
     for(const line of job.conclusion??[])append('p',content,line).className='conclusion';
     for(const [field,label] of [['answers','独立回答'],['replies','回应分歧']]){
@@ -423,6 +463,15 @@ export function createAsk({screen,append,action,textarea,content,actions,status,
       }
     }
     if(job.done){
+      if(retry)action('只重新总结',async()=>{
+        if(g!==generation)return;
+        actions.replaceChildren();
+        status.textContent='正在提交总结请求…';
+        try{
+          await request('summarize',{seq:seq+1});
+          if(g===generation)await open();
+        }catch(e){if(g===generation)failed(e);}
+      });
       action('再问一个问题',()=>accounts(seq));
       return;
     }

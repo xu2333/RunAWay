@@ -9,7 +9,7 @@ import objc
 import provision
 import server
 
-SITE = "https://zichengxu.com/ask.html?mac=1"
+SITE = "https://zichengxu.com/runaway/ask.html?mac=1"
 ROOT = Path.home() / "Library/Application Support/RunAWay/clients"
 
 
